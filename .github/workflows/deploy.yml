@@ -31,3 +31,17 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v5
+      # Сервер uborka15min.ru. Ключ в секрете DEPLOY_SSH_KEY: на сервере он может только
+      # записывать файлы в папку сайта (rrsync), войти в консоль им нельзя.
+      - name: Deploy to uborka15min.ru
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then echo "Секрет DEPLOY_SSH_KEY не задан, пропускаю"; exit 0; fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          echo "178.208.72.199 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH/G05/cS87PTK86gTDJYHytxTu9Pirg6HsJbK7fUzwA" > ~/.ssh/known_hosts
+          # Сначала новые файлы, потом страница и сервис-воркер, в конце удаление старого.
+          rsync -rlz --chmod=D755,F644 -e "ssh -i ~/.ssh/deploy" --exclude index.html --exclude sw.js dist/ deploy-uborka@178.208.72.199:/
+          rsync -rlz --chmod=D755,F644 -e "ssh -i ~/.ssh/deploy" --delete-after dist/ deploy-uborka@178.208.72.199:/
+          rm -f ~/.ssh/deploy
