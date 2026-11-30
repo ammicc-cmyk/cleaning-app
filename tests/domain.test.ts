@@ -203,3 +203,22 @@ describe('копилка и комната Минутки', async () => {
     expect(unlocked(65, 70)).toEqual([])
   })
 })
+
+describe('семейный план', async () => {
+  const { splitPlan, canDo, MINUTES } = await import('../src/domain/family')
+  const { TASKS } = await import('../src/content/tasks')
+  const members = [{ mid: 'mom', kind: 'adult' as const }, { mid: 'teen', kind: 'teen' as const }, { mid: 'kid', kind: 'child' as const }]
+  const by = splitPlan(TASKS, members)
+  const mins = (mid: string) => by[mid]!.reduce((n, id) => n + TASKS.find(t => t.id === id)!.min, 0)
+  it('у каждого не больше своего бюджета минут, и всем что-то досталось', () => {
+    for (const m of members) { expect(mins(m.mid)).toBeLessThanOrEqual(MINUTES[m.kind]); expect(by[m.mid]!.length).toBeGreaterThan(0) }
+  })
+  it('ребёнку — только подходящие дела', () => {
+    for (const id of by.kid!) expect(canDo('child', TASKS.find(t => t.id === id)!)).toBe(true)
+    expect(canDo('child', TASKS.find(t => /мусор/.test(t.text))!)).toBe(false)
+  })
+  it('одно дело не достаётся двоим', () => {
+    const all = Object.values(by).flat()
+    expect(new Set(all).size).toBe(all.length)
+  })
+})

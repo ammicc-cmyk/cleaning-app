@@ -31,6 +31,38 @@ export const getProgress = (session: string) => call<{ data: unknown }>('GET', '
 export const putProgress = (session: string, data: unknown) => call<object>('PUT', '/v1/progress', session, { data })
 export const deleteAccount = (session: string) => call<object>('DELETE', '/v1/account', session)
 
+// Семья
+export interface FamilyView {
+  fid: string | null; isOwner?: boolean; me?: string; proUntil?: number
+  members?: { mid: string; name: string; kind: 'adult' | 'teen' | 'child'; account: boolean; devices: number }[]
+  plan?: { date: string; by: Record<string, string[]> } | null; done?: { date: string; by: Record<string, string[]> } | null
+  minutes?: Record<string, number>
+}
+export const familyGet = (s: string) => call<FamilyView>('GET', '/v1/family', s)
+export const familyCreate = (s: string, name: string) => call<FamilyView>('POST', '/v1/family', s, { name })
+export const familyDelete = (s: string) => call<object>('DELETE', '/v1/family', s)
+export const familyAdd = (s: string, name: string, kind: string) => call<FamilyView>('POST', '/v1/family/member', s, { name, kind })
+export const familyRemove = (s: string, mid: string) => call<FamilyView>('DELETE', '/v1/family/member', s, { mid })
+export const familyInvite = (s: string) => call<{ code: string }>('POST', '/v1/family/invite', s)
+export const familyJoin = (s: string, fid: string, code: string, name: string) => call<FamilyView>('POST', '/v1/family/join', s, { fid, code, name })
+export const familyDeviceCode = (s: string, mid: string) => call<{ code: string; fid: string }>('POST', '/v1/family/device', s, { mid })
+export const familyDropDevices = (s: string, mid: string) => call<FamilyView>('DELETE', '/v1/family/device', s, { mid })
+export const familyPlan = (s: string, date: string, by: Record<string, string[]>) => call<FamilyView>('PUT', '/v1/family/plan', s, { date, by })
+export const familyDone = (s: string, date: string, tasks: string[], sec: number) => call<object>('POST', '/v1/family/done', s, { date, tasks, sec })
+export const familyLeave = (s: string) => call<object>('POST', '/v1/family/leave', s)
+// Телефон участника без аккаунта: вместо входа — ключ устройства, выданный по одноразовой ссылке взрослого.
+export interface KidView { name: string; kind: string; pro: boolean; plan: { date: string; tasks: string[] } | null; done: string[]; doneDate: string | null; minutes: number; familyMinutes: number }
+export const kidClaim = async (fid: string, code: string) => (await call<{ device: string }>('POST', '/v1/kid/claim', null, { fid, code })).device
+export const kidGet = (device: string) => call<KidView>('GET', '/v1/kid', device)
+export const kidDone = (device: string, date: string, tasks: string[], sec: number) => call<object>('POST', '/v1/kid/done', device, { date, tasks, sec })
+export const todayStr = () => new Date().toLocaleDateString('sv')
+/** Ссылки семьи: #join=<семья>.<код> — взрослому, #device=<семья>.<код> — телефону ребёнка. */
+export function readFamilyLink(hash: string): { kind: 'join' | 'device'; fid: string; code: string } | null {
+  const m = /^#(join|device)=([A-Za-z0-9_-]{40,64})\.([A-Za-z0-9_-]{40,64})$/.exec(hash)
+  return m ? { kind: m[1] as 'join' | 'device', fid: m[2]!, code: m[3]! } : null
+}
+export const familyLink = (kind: 'join' | 'device', fid: string, code: string) => `${location.origin}${location.pathname}#${kind}=${fid}.${code}`
+
 export const isSessionToken = (x: unknown): x is string => typeof x === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(x)
 /** Одноразовая ссылка из письма: #verify=... или #reset=... */
 export function readMailLink(hash: string): { kind: 'verify' | 'reset'; token: string } | null {

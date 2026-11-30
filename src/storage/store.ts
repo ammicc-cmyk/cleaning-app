@@ -15,12 +15,13 @@ export interface AppState extends PlanState {
   guiltFree: boolean
   session: string | null // вход в аккаунт на этом устройстве
   proUntil: number // до какого времени оплачен Pro (unix-секунды), по данным сервера
+  kid: string | null // ключ этого телефона в семье (участник без аккаунта)
   remindAt: string
 }
 export const KEY = 'cleaning-app'
 export const initial: AppState = {
   v: 3, home: null, focus: null, done: {}, skipped: { day: 0, ids: [] }, nextFive: 'routine',
-  minutes: 15, sessions: [], backedUp: 0, timer: null, guiltFree: false, session: null, proUntil: 0, remindAt: '19:00',
+  minutes: 15, sessions: [], backedUp: 0, timer: null, guiltFree: false, session: null, proUntil: 0, kid: null, remindAt: '19:00',
 }
 
 function parseTimer(x: unknown, home: HomeId | null): ActiveTimer | null {
@@ -55,6 +56,7 @@ export function parseState(raw: string | null): AppState {
     guiltFree: p.guiltFree === true,
     session: isSessionToken(p.session) ? p.session : null,
     proUntil: Number.isSafeInteger(p.proUntil) && p.proUntil! > 0 ? p.proUntil! : 0,
+    kid: isSessionToken(p.kid) ? p.kid : null,
     remindAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remindAt ?? '') ? p.remindAt! : initial.remindAt,
   }
 }

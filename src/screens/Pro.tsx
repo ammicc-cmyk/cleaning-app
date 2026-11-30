@@ -13,6 +13,7 @@ export const PLANS = [
 const FEATURES = [
   ['Планы на случай', 'Готовый короткий план под ситуацию: «Гости через час», «После тяжёлой недели», «Перед отпуском», «Перед праздником», «Переезд на носу». Дела по порядку, с таймером, как в обычной уборке.'],
   ['Программы', 'Спокойные курсы на 7–14 дней: по одному небольшому шагу в день. Например, «Кухня без завалов» или «Вечер без бардака». Пропуск дня не сбрасывает прогресс.'],
+  ['Семья', 'Общий план на день для всех дома, до 6 человек. Приложение делит дела по силам: детям — меньше и проще. Телефон ребёнка подключается по ссылке, без почты и пароля.'],
 ] as const
 
 interface Props { state: AppState; update: (p: Partial<AppState>) => void; onBack: () => void; onSession: (sec: number) => void; onLogin: () => void }
@@ -55,7 +56,7 @@ export function Pro({ state, update, onBack, onSession, onLogin }: Props) {
   return (
     <main className="with-nav">
       <h1>Pro</h1>
-      <p className="muted">Всё, что работает сейчас, остаётся бесплатным. Pro добавляет готовые планы и программы.</p>
+      <p className="muted">Всё, что работает сейчас, остаётся бесплатным. Pro добавляет готовые планы, программы и семейный режим.</p>
       {FEATURES.map(([name, about], n) => <section key={name} className={n === 0 ? 'card stack pro-main' : 'card stack'}>
         <p className="pro-head"><b>{name}</b></p>
         <p className="muted">{about}</p>

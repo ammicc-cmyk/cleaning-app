@@ -13,7 +13,9 @@ import { Zones } from './screens/Zones'
 import { Profile } from './screens/Profile'
 import type { SyncStatus } from './screens/Account'
 import { MailLink } from './screens/MailLink'
-import { CloudError, cloudEnabled, getProgress, me, putProgress, readMailLink } from './storage/cloud'
+import { CloudError, cloudEnabled, getProgress, me, putProgress, readFamilyLink, readMailLink } from './storage/cloud'
+import { FamilyLink } from './screens/FamilyLink'
+import { KidCard } from './screens/KidCard'
 import { HOMES } from './content/home'
 import { prepareSound, playSignal } from './sound'
 import { NavIcon } from './NavIcon'
@@ -25,6 +27,7 @@ const readLink = (): Backup | 'bad' | null =>
   location.hash.startsWith('#restore=') ? decodeBackup(location.hash) ?? 'bad' : null
 
 const readMail = () => (cloudEnabled ? readMailLink(location.hash) : null)
+const readFam = () => (cloudEnabled ? readFamilyLink(location.hash) : null)
 
 /** Что хранится в аккаунте: копия прогресса в том же формате, что и ссылка-копия, плюс тип квартиры. */
 const remoteBackup = (data: unknown): (Backup & { home: AppState['home'] }) | null => {
@@ -95,8 +98,9 @@ export function App() {
   }, [doSync])
 
   const [mailLink, setMailLink] = useState(readMail)
+  const [famLink, setFamLink] = useState(readFam)
   useEffect(() => {
-    const onHash = () => setMailLink(readMail())
+    const onHash = () => { setMailLink(readMail()); setFamLink(readFam()) }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -159,6 +163,8 @@ export function App() {
   }
   const setFocus = (zone: ZoneId) => update({ focus: { zone, since: Math.floor(Date.now() / 1000) } })
 
+  const addSession = (sec: number) => update({ sessions: mergeSessions(ref.current.sessions, [{ at: Math.floor(Date.now() / 1000) - sec, sec }]) })
+  const dropKid = useCallback(() => update({ kid: null }), [update])
   const go = (s: Screen) => { setScreen(s); window.scrollTo(0, 0) }
   const [proFrom, setProFrom] = useState<Screen>('today')
   const openPro = () => { setProFrom(screen); go('pro') }
@@ -171,6 +177,7 @@ export function App() {
     history.replaceState(null, '', location.pathname + location.search)
     setIncoming(null)
     setMailLink(null)
+    setFamLink(null)
   }
 
   if (incoming === 'bad') return (
@@ -180,6 +187,9 @@ export function App() {
       <button className="primary" onClick={closeLink}>Хорошо</button>
     </main>
   )
+  if (famLink) return <FamilyLink link={famLink} session={state.session}
+    onKid={kid => { update({ kid }); closeLink(); setScreen('today') }}
+    onJoined={() => { closeLink(); setScreen('profile'); void doSync() }} onClose={closeLink} />
   if (mailLink) return <MailLink link={mailLink} onDone={session => { if (session) update({ session }); closeLink(); setScreen('profile') }} />
   if (incoming) return (
     <main>
@@ -202,10 +212,11 @@ export function App() {
             {screen === 'zones'
               ? <Zones state={state} onRestart={() => start(5, 'routine')} onZone={zone => { setFocus(zone); go('today') }} onPro={openPro} />
               : screen === 'profile'
-                ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} />
+                ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} onSession={addSession} />
                 : screen === 'pro'
-                  ? <Pro state={state} update={update} onBack={() => go(proFrom)} onSession={sec => update({ sessions: mergeSessions(ref.current.sessions, [{ at: Math.floor(Date.now() / 1000) - sec, sec }]) })} onLogin={() => go('profile')} />
-                  : <Today state={state} update={update} onStart={start} onZone={setFocus} onPro={openPro} />}
+                  ? <Pro state={state} update={update} onBack={() => go(proFrom)} onSession={addSession} onLogin={() => go('profile')} />
+                  : <Today state={state} update={update} onStart={start} onZone={setFocus} onPro={openPro}
+                    family={state.kid && <KidCard device={state.kid} guiltFree={state.guiltFree} onSession={addSession} onGone={dropKid} />} />}
             <nav aria-label="Разделы">
               {NAV.map(([id, name]) => <button key={id} aria-current={screen === id ? 'page' : undefined}
                 onClick={() => go(id)}><NavIcon name={id === 'zones' ? 'zones' : id === 'profile' ? 'profile' : 'today'} />{name}</button>)}

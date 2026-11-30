@@ -107,3 +107,13 @@ export function focusInfo(s: PlanState, now: number) {
     weekOver: !!s.focus && dayNum(now) - dayNum(s.focus.since * 1000) >= 7,
   }
 }
+
+/** Все дела, которым пора, по порядку: рутина и еженедельные, затем глубокие дела места недели. Для семейного плана. */
+export function readyAll(s: PlanState, now: number): Task[] {
+  const all = tasksFor(s.home)
+  const zone = focusZone(s)
+  return [
+    ...ready(all.filter(t => t.layer !== 'deep'), s, now),
+    ...all.filter(t => t.layer === 'deep' && weekZone(t.zone, s.home) === zone && readiness(t, s, now) >= 1),
+  ]
+}

@@ -8,13 +8,14 @@ import { cloudEnabled } from '../storage/cloud'
 import { downloadText } from '../download'
 import { LegalFooter } from './LegalFooter'
 import { MinutkaRoom } from './MinutkaRoom'
+import { Family } from './Family'
 import { pointsOf, room } from '../domain/points'
 import { clearProCache } from './ProContent'
 import type { AppState } from '../storage/store'
 
-interface Props { state: AppState; update: (p: Partial<AppState>) => void; onRestore: (b: Backup) => void; sync: SyncStatus; onPro: () => void }
+interface Props { state: AppState; update: (p: Partial<AppState>) => void; onRestore: (b: Backup) => void; sync: SyncStatus; onPro: () => void; onSession: (sec: number) => void }
 
-export function Profile({ state, update, onRestore, sync, onPro }: Props) {
+export function Profile({ state, update, onRestore, sync, onPro, onSession }: Props) {
   const [text, setText] = useState('')
   const [msg, setMsg] = useState('')
   const [reminderMsg, setReminderMsg] = useState('')
@@ -91,6 +92,12 @@ export function Profile({ state, update, onRestore, sync, onPro }: Props) {
       }}>Добавить в календарь</button>
       <p className="muted" role="status">{reminderMsg || 'Раз в день. Любой день можно удалить в самом календаре.'}</p>
 
+      {cloudEnabled && state.session && <Family state={state} onPro={onPro} onSession={onSession} />}
+      {state.kid && <>
+        <h2>Семья</h2>
+        <p className="muted">Этот телефон подключён к семье: дела от взрослых видны на экране «Сегодня».</p>
+        <button className="link" onClick={() => update({ kid: null })}>Отключить этот телефон от семьи</button>
+      </>}
       {cloudEnabled && <Account state={state} status={sync} onSession={session => { if (!session) clearProCache(); update(session ? { session } : { session: null, proUntil: 0 }) }} />}
 
       {state.sessions.length > 0 && <>
