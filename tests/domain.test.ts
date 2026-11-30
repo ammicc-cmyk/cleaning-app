@@ -183,3 +183,23 @@ describe('содержимое Pro с сервера', async () => {
     expect(isContent({ ...ok, programs: [{ ...ok.programs[0], days: [{ title: 'x', text: 'y', min: 999 }] }] })).toBe(false)
   })
 })
+
+describe('копилка и комната Минутки', async () => {
+  const { pointsOf, room, unlocked, ROOM } = await import('../src/domain/points')
+  it('1 балл за минуту, только растёт', () => {
+    expect(pointsOf([{ at: 1, sec: 300 }, { at: 2, sec: 900 }])).toBe(20)
+    expect(pointsOf([])).toBe(0)
+  })
+  it('предметы по порогам', () => {
+    expect(room(0).count).toBe(0)
+    expect(room(10).have.has('rug')).toBe(true)
+    expect(room(59).next?.id).toBe('lamp')
+    expect(room(59).left).toBe(1)
+    expect(room(10_000).next).toBeNull()
+    expect(room(10_000).count).toBe(ROOM.length)
+  })
+  it('новые предметы между двумя значениями', () => {
+    expect(unlocked(25, 65).map(i => i.id)).toEqual(['plant', 'lamp'])
+    expect(unlocked(65, 70)).toEqual([])
+  })
+})

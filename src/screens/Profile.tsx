@@ -7,6 +7,8 @@ import { Account, type SyncStatus } from './Account'
 import { cloudEnabled } from '../storage/cloud'
 import { downloadText } from '../download'
 import { LegalFooter } from './LegalFooter'
+import { MinutkaRoom } from './MinutkaRoom'
+import { pointsOf, room } from '../domain/points'
 import { clearProCache } from './ProContent'
 import type { AppState } from '../storage/store'
 
@@ -52,6 +54,18 @@ export function Profile({ state, update, onRestore, sync, onPro }: Props) {
         <p className="task">{s.minutes} мин за 30 дней</p>
         <p className="muted">{s.days} {plural(s.days, 'день', 'дня', 'дней')} заботы о доме. Всего сессий: {s.total}.</p>
       </section>}
+
+      {(() => {
+        const pts = pointsOf(state.sessions)
+        const r = room(pts)
+        return <section className="card stack">
+          <MinutkaRoom have={r.have} />
+          <p className="pro-head"><b>Комната Минутки</b>{!state.guiltFree && <small className="muted">{pts} {plural(pts, 'балл', 'балла', 'баллов')}</small>}</p>
+          <p className="muted">{r.next
+            ? state.guiltFree ? `Скоро здесь появится: ${r.next.name.toLowerCase()}.` : `Ещё ${r.left} ${plural(r.left, 'минута', 'минуты', 'минут')} уборки — и появится ${r.next.name.toLowerCase()}.`
+            : 'Комната обставлена полностью. Баллы продолжают копиться.'} Баллы только прибавляются и не сгорают.</p>
+        </section>
+      })()}
 
       <h2>Моя квартира</h2>
       <div className="chips" role="group" aria-label="Моя квартира">

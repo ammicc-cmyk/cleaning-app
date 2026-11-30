@@ -112,3 +112,7 @@ input[type=text] { width:100%; min-height:48px; padding:8px 12px; border:1px sol
 input[type=email], input[type=password], input[type=text] { width:100%; min-height:48px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); }
 input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .check a { color:inherit; }
+.room { display:block; width:100%; height:auto; border-radius:12px; }
+.room-wall { fill:var(--soft); }
+.room-floor { fill:color-mix(in srgb, var(--apricot) 25%, var(--card)); }
+.center .room { max-width:360px; margin:0 auto; }
