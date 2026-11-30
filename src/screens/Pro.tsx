@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { CloudError, payCreate } from '../storage/cloud'
 import { LegalFooter } from './LegalFooter'
 import { PlanRun, ProgramView, useProContent, type Plan, type Program } from './ProContent'
 import type { AppState } from '../storage/store'
@@ -14,9 +15,9 @@ const FEATURES = [
   ['Программы', 'Спокойные курсы на 7–14 дней: по одному небольшому шагу в день. Например, «Кухня без завалов» или «Вечер без бардака». Пропуск дня не сбрасывает прогресс.'],
 ] as const
 
-interface Props { state: AppState; update: (p: Partial<AppState>) => void; onBack: () => void; onSession: (sec: number) => void }
+interface Props { state: AppState; update: (p: Partial<AppState>) => void; onBack: () => void; onSession: (sec: number) => void; onLogin: () => void }
 
-export function Pro({ state, update, onBack, onSession }: Props) {
+export function Pro({ state, update, onBack, onSession, onLogin }: Props) {
   const active = !!state.session && state.proUntil * 1000 > Date.now()
   const onProUntil = useCallback((proUntil: number) => update({ proUntil }), [update])
   const { content, error } = useProContent(active ? state.session : null, state.proUntil, onProUntil)
@@ -45,7 +46,7 @@ export function Pro({ state, update, onBack, onSession }: Props) {
           </button>)}
         </div>
       </>}
-      <Tariffs />
+      <Tariffs session={state.session} onLogin={onLogin} />
       <button onClick={onBack}>Назад</button>
       <LegalFooter />
     </main>
@@ -59,23 +60,34 @@ export function Pro({ state, update, onBack, onSession }: Props) {
         <p className="pro-head"><b>{name}</b></p>
         <p className="muted">{about}</p>
       </section>)}
-      <Tariffs />
+      <Tariffs session={state.session} onLogin={onLogin} />
       <button onClick={onBack}>Назад</button>
       <LegalFooter />
     </main>
   )
 }
 
-function Tariffs() {
+function Tariffs({ session, onLogin }: { session: string | null; onLogin: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const buy = async (plan: string) => {
+    if (!session) { onLogin(); return }
+    setBusy(true); setMsg('')
+    try { location.assign((await payCreate(session, plan)).url) } catch (e) {
+      setMsg(e instanceof CloudError && e.code === 'pay_off' ? 'Оплата ещё не подключена. Скоро заработает.' : 'Не получилось открыть оплату. Проверьте связь и попробуйте ещё раз.')
+      setBusy(false)
+    }
+  }
   return <>
     <h2>Стоимость</h2>
     <div className="stack">
       {PLANS.map(p => <section key={p.id} className="card stack">
         <p className="pro-head"><b>Pro на {p.name}</b><span className="price">{p.price.toLocaleString('ru-RU')} ₽</span></p>
         <p className="muted">{p.note}</p>
-        <button className="primary" disabled>Оплата скоро</button>
+        <button className="primary" disabled={busy} onClick={() => buy(p.id)}>{session ? `Оплатить ${p.price.toLocaleString('ru-RU')} ₽` : 'Войти, чтобы оплатить'}</button>
       </section>)}
     </div>
+    {msg && <p role="status">{msg}</p>}
     <p className="muted">Без автопродления: деньги списываются один раз, повторных списаний нет. Доступ открывается сразу после оплаты и действует указанный срок. Неиспользованные дни можно вернуть по запросу на почту. Подробно — в оферте.</p>
     <p className="muted">Оплата картой или СБП через сервис Robokassa. Данные карты вводятся на стороне Robokassa и к нам не попадают. Чек придёт на почту, которую вы укажете при оплате.</p>
   </>

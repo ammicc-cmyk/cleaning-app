@@ -76,6 +76,15 @@ export function App() {
       else setSync('offline')
     }
   }, [update])
+  // Возврат со страницы оплаты: Robokassa присылает подтверждение на сервер, а мы несколько раз уточняем срок Pro.
+  const [paid, setPaid] = useState(() => location.hash === '#paid')
+  useEffect(() => {
+    if (!paid) return
+    history.replaceState(null, '', location.pathname + location.search)
+    setScreen('pro')
+    const timers = [0, 4000, 10000, 20000, 40000].map(ms => setTimeout(() => { void doSync() }, ms))
+    return () => timers.forEach(clearTimeout)
+  }, [paid, doSync])
   const count = state.sessions.length
   useEffect(() => { void doSync() }, [doSync, state.session, count])
   useEffect(() => {
@@ -183,6 +192,7 @@ export function App() {
 
   return (
     <>
+      {paid && <p className="notice" role="status">{state.proUntil * 1000 > Date.now() ? 'Спасибо! Pro открыт.' : 'Спасибо! Проверяем оплату — Pro откроется в течение минуты.'} <button className="link" onClick={() => setPaid(false)}>Скрыть</button></p>}
       {!saveOk && <p className="notice" role="alert">Браузер не даёт сохранять данные. Сохраните копию на экране «Профиль», не закрывая вкладку.</p>}
       {state.timer
         ? <Timer timer={state.timer} home={state.home} onChange={timer => update({ timer })} onFinish={finish} onStep={step} onCancel={() => update({ timer: null })} />
@@ -194,7 +204,7 @@ export function App() {
               : screen === 'profile'
                 ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} />
                 : screen === 'pro'
-                  ? <Pro state={state} update={update} onBack={() => go(proFrom)} onSession={sec => update({ sessions: mergeSessions(ref.current.sessions, [{ at: Math.floor(Date.now() / 1000) - sec, sec }]) })} />
+                  ? <Pro state={state} update={update} onBack={() => go(proFrom)} onSession={sec => update({ sessions: mergeSessions(ref.current.sessions, [{ at: Math.floor(Date.now() / 1000) - sec, sec }]) })} onLogin={() => go('profile')} />
                   : <Today state={state} update={update} onStart={start} onZone={setFocus} onPro={openPro} />}
             <nav aria-label="Разделы">
               {NAV.map(([id, name]) => <button key={id} aria-current={screen === id ? 'page' : undefined}
