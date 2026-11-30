@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { KEY, load, save, parseState, type AppState } from './storage/store'
 import { mergeSessions } from './domain/progress'
-import { cleanDone, decodeBackup, mergeDone, type Backup } from './domain/backup'
+import { cleanDone, decodeBackup, encodeBackup, mergeDone, type Backup } from './domain/backup'
 import { buildPlan, focusZone, skip } from './domain/planner'
 import { elapsedSec, leftMs, startTimer } from './domain/timer'
 import { taskById, type Minutes, type ZoneId } from './content/tasks'
@@ -11,8 +11,10 @@ import { Victory, type Result } from './screens/Victory'
 import { Pro } from './screens/Pro'
 import { Zones } from './screens/Zones'
 import { Profile } from './screens/Profile'
-import type { SyncStatus } from './screens/Autosave'
-import { CloudError, cloudEnabled, readCode, syncSessions } from './storage/cloud'
+import type { SyncStatus } from './screens/Account'
+import { MailLink } from './screens/MailLink'
+import { CloudError, cloudEnabled, getProgress, me, putProgress, readMailLink } from './storage/cloud'
+import { HOMES } from './content/home'
 import { prepareSound, playSignal } from './sound'
 import { NavIcon } from './NavIcon'
 
@@ -22,8 +24,15 @@ const NAV: [Screen, string][] = [['today', 'Сегодня'], ['zones', 'Сце�
 const readLink = (): Backup | 'bad' | null =>
   location.hash.startsWith('#restore=') ? decodeBackup(location.hash) ?? 'bad' : null
 
-const readCodeLink = () =>
-  cloudEnabled && location.hash.startsWith('#code=') ? readCode(location.hash) ?? 'bad' : null
+const readMail = () => (cloudEnabled ? readMailLink(location.hash) : null)
+
+/** Что хранится в аккаунте: копия прогресса в том же формате, что и ссылка-копия, плюс тип квартиры. */
+const remoteBackup = (data: unknown): (Backup & { home: AppState['home'] }) | null => {
+  const d = data as { v?: number; backup?: unknown; home?: unknown } | null
+  if (!d || d.v !== 1 || typeof d.backup !== 'string') return null
+  const b = decodeBackup(d.backup)
+  return b && { ...b, home: HOMES.some(h => h.id === d.home) ? d.home as AppState['home'] : null }
+}
 
 export function App() {
   const [state, setState] = useState<AppState>(load)
@@ -46,22 +55,29 @@ export function App() {
   }, [])
 
   const [sync, setSync] = useState<SyncStatus>('idle')
-  // Отправляем всё и получаем объединение: повтор безопасен, потерянный ответ не страшен.
+  // Забираем прогресс из аккаунта, объединяем с устройством и отправляем объединение обратно. Повтор безопасен.
   const doSync = useCallback(async () => {
-    const code = ref.current.cloudCode
-    if (!cloudEnabled || !code) return
+    const session = ref.current.session
+    if (!cloudEnabled || !session) return
     setSync('saving')
     try {
-      const remote = await syncSessions(code, ref.current.sessions)
-      if (ref.current.cloudCode !== code) return
-      update({ sessions: mergeSessions(ref.current.sessions, remote) })
+      const [remote, info] = await Promise.all([getProgress(session), me(session)])
+      if (ref.current.session !== session) return
+      const r = remoteBackup(remote.data)
+      const c = ref.current
+      const merged = r
+        ? { sessions: mergeSessions(c.sessions, r.sessions), done: mergeDone(c.done, r.done), focus: c.focus ?? r.focus, home: c.home ?? r.home }
+        : { sessions: c.sessions, done: c.done, focus: c.focus, home: c.home }
+      update({ ...merged, proUntil: info.proUntil })
+      await putProgress(session, { v: 1, backup: encodeBackup(merged), home: merged.home })
       setSync('saved')
     } catch (e) {
-      setSync(e instanceof CloudError && e.status === 401 ? 'unknown-code' : 'offline')
+      if (e instanceof CloudError && e.status === 401) { update({ session: null }); setSync('signed-out') }
+      else setSync('offline')
     }
   }, [update])
   const count = state.sessions.length
-  useEffect(() => { void doSync() }, [doSync, state.cloudCode, count])
+  useEffect(() => { void doSync() }, [doSync, state.session, count])
   useEffect(() => {
     const retry = () => { if (document.visibilityState === 'visible') void doSync() }
     window.addEventListener('online', retry)
@@ -69,9 +85,9 @@ export function App() {
     return () => { window.removeEventListener('online', retry); document.removeEventListener('visibilitychange', retry) }
   }, [doSync])
 
-  const [linkCode, setLinkCode] = useState(readCodeLink)
+  const [mailLink, setMailLink] = useState(readMail)
   useEffect(() => {
-    const onHash = () => setLinkCode(readCodeLink())
+    const onHash = () => setMailLink(readMail())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -145,24 +161,17 @@ export function App() {
   const closeLink = () => {
     history.replaceState(null, '', location.pathname + location.search)
     setIncoming(null)
-    setLinkCode(null)
+    setMailLink(null)
   }
 
-  if (incoming === 'bad' || linkCode === 'bad') return (
+  if (incoming === 'bad') return (
     <main>
       <h1>Ссылка пришла не целиком</h1>
       <p>Попробуйте скопировать её ещё раз или восстановить прогресс из файла.</p>
       <button className="primary" onClick={closeLink}>Хорошо</button>
     </main>
   )
-  if (linkCode) return (
-    <main>
-      <h1>Подключить автосохранение?</h1>
-      <p>Прогресс из сохранения появится здесь, а сессии с этого устройства добавятся к нему. Открывайте только свою личную ссылку.</p>
-      <button className="primary" onClick={() => { update({ cloudCode: linkCode }); closeLink(); setScreen('profile') }}>Подключить</button>
-      <button onClick={closeLink}>Не сейчас</button>
-    </main>
-  )
+  if (mailLink) return <MailLink link={mailLink} onDone={session => { if (session) update({ session }); closeLink(); setScreen('profile') }} />
   if (incoming) return (
     <main>
       <h1>Нашлась копия прогресса</h1>

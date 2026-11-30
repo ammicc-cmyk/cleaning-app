@@ -3,7 +3,7 @@ import { plural, summary } from '../domain/progress'
 import { HOMES } from '../content/home'
 import { decodeBackup, encodeBackup, type Backup } from '../domain/backup'
 import { reminderIcs } from '../domain/reminder'
-import { Autosave, type SyncStatus } from './Autosave'
+import { Account, type SyncStatus } from './Account'
 import { cloudEnabled } from '../storage/cloud'
 import { downloadText } from '../download'
 import { LegalFooter } from './LegalFooter'
@@ -76,11 +76,11 @@ export function Profile({ state, update, onRestore, sync, onPro }: Props) {
       }}>Добавить в календарь</button>
       <p className="muted" role="status">{reminderMsg || 'Раз в день. Любой день можно удалить в самом календаре.'}</p>
 
-      {cloudEnabled && <Autosave state={state} status={sync} onCode={cloudCode => update({ cloudCode })} />}
+      {cloudEnabled && <Account state={state} status={sync} onSession={session => update({ session })} />}
 
       {state.sessions.length > 0 && <>
         <h2>Сохранить копию прогресса</h2>
-        <p className="muted">{state.cloudCode ? 'Запасной способ: копия' : 'Данные пока хранятся только в этом браузере. Копия'} поможет вернуть их после очистки или на другом телефоне.{unsaved > 0 && !state.guiltFree && ` Новых сессий без копии: ${unsaved}.`}</p>
+        <p className="muted">{state.session ? 'Запасной способ: копия' : 'Данные пока хранятся только в этом браузере. Копия'} поможет вернуть их после очистки или на другом телефоне.{unsaved > 0 && !state.guiltFree && ` Новых сессий без копии: ${unsaved}.`}</p>
         <button onClick={copy}>Скопировать ссылку</button>
         <button onClick={download}>Скачать файл</button>
       </>}

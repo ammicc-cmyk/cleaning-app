@@ -4,7 +4,7 @@ import { cleanDone, cleanFocus } from '../domain/backup'
 import type { PlanState } from '../domain/planner'
 import { isSession, mergeSessions, type Session } from '../domain/progress'
 import type { ActiveTimer } from '../domain/timer'
-import { isCode } from './cloud'
+import { isSessionToken } from './cloud'
 
 export interface AppState extends PlanState {
   v: 3
@@ -13,13 +13,14 @@ export interface AppState extends PlanState {
   backedUp: number // сколько сессий было в последней копии
   timer: ActiveTimer | null
   guiltFree: boolean
-  cloudCode: string | null // личный код автосохранения
+  session: string | null // вход в аккаунт на этом устройстве
+  proUntil: number // до какого времени оплачен Pro (unix-секунды), по данным сервера
   remindAt: string
 }
 export const KEY = 'cleaning-app'
 export const initial: AppState = {
   v: 3, home: null, focus: null, done: {}, skipped: { day: 0, ids: [] }, nextFive: 'routine',
-  minutes: 15, sessions: [], backedUp: 0, timer: null, guiltFree: false, cloudCode: null, remindAt: '19:00',
+  minutes: 15, sessions: [], backedUp: 0, timer: null, guiltFree: false, session: null, proUntil: 0, remindAt: '19:00',
 }
 
 function parseTimer(x: unknown, home: HomeId | null): ActiveTimer | null {
@@ -52,7 +53,8 @@ export function parseState(raw: string | null): AppState {
     backedUp: Number.isFinite(p.backedUp) ? p.backedUp! : 0,
     timer: parseTimer(p.timer, home),
     guiltFree: p.guiltFree === true,
-    cloudCode: isCode(p.cloudCode) ? p.cloudCode : null,
+    session: isSessionToken(p.session) ? p.session : null,
+    proUntil: Number.isSafeInteger(p.proUntil) && p.proUntil! > 0 ? p.proUntil! : 0,
     remindAt: /^([01]\d|2[0-3]):[0-5]\d$/.test(p.remindAt ?? '') ? p.remindAt! : initial.remindAt,
   }
 }

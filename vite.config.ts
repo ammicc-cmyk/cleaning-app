@@ -27,6 +27,7 @@ function csp(): Plugin {
 }
 
 export default defineConfig({
+  test: { include: ['tests/**/*.test.ts'] }, // cloud/ — серверные тесты на node:test, запускаются отдельно
   base: './', // работает под любым именем репозитория GitHub Pages
   plugins: [
     react(),
