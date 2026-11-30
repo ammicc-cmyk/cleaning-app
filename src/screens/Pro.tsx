@@ -1,6 +1,9 @@
+import { useCallback, useState } from 'react'
 import { LegalFooter } from './LegalFooter'
+import { PlanRun, ProgramView, useProContent, type Plan, type Program } from './ProContent'
+import type { AppState } from '../storage/store'
 
-// Здесь только описание и цены. Само платное содержание в код не кладём: репозиторий и сборка публичны.
+// Здесь только описание и цены. Само платное содержание приходит с сервера: репозиторий и сборка публичны.
 export const PLANS = [
   { id: 'month', name: '30 дней', price: 199, note: 'Разовая оплата' },
   { id: 'year', name: '365 дней', price: 1490, note: 'Разовая оплата, выгоднее почти вдвое' },
@@ -11,7 +14,43 @@ const FEATURES = [
   ['Программы', 'Спокойные курсы на 7–14 дней: по одному небольшому шагу в день. Например, «Кухня без завалов» или «Вечер без бардака». Пропуск дня не сбрасывает прогресс.'],
 ] as const
 
-export function Pro({ onBack }: { onBack: () => void }) {
+interface Props { state: AppState; update: (p: Partial<AppState>) => void; onBack: () => void; onSession: (sec: number) => void }
+
+export function Pro({ state, update, onBack, onSession }: Props) {
+  const active = !!state.session && state.proUntil * 1000 > Date.now()
+  const onProUntil = useCallback((proUntil: number) => update({ proUntil }), [update])
+  const { content, error } = useProContent(active ? state.session : null, state.proUntil, onProUntil)
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [program, setProgram] = useState<Program | null>(null)
+
+  if (plan) return <PlanRun plan={plan} onCancel={() => setPlan(null)} onFinish={sec => { onSession(sec); setPlan(null) }} />
+  if (program) return <ProgramView program={program} onBack={() => setProgram(null)} />
+
+  if (active) return (
+    <main className="with-nav">
+      <h1>Pro</h1>
+      <p className="muted">Доступ до {new Date(state.proUntil * 1000).toLocaleDateString('ru-RU')}. Продлить можно в любой момент — дни прибавятся.</p>
+      {!content && <p role="status">{error || 'Загружаем материалы…'}</p>}
+      {content && <>
+        <h2>Планы на случай</h2>
+        <div className="rows">
+          {content.plans.map(p => <button key={p.id} onClick={() => { setPlan(p); window.scrollTo(0, 0) }}>
+            <span>{p.title}</span><small>{p.steps.reduce((n, s) => n + s.min, 0)} мин</small>
+          </button>)}
+        </div>
+        <h2>Программы</h2>
+        <div className="rows">
+          {content.programs.map(p => <button key={p.id} onClick={() => { setProgram(p); window.scrollTo(0, 0) }}>
+            <span>{p.title}</span><small>{p.days.length} дней</small>
+          </button>)}
+        </div>
+      </>}
+      <Tariffs />
+      <button onClick={onBack}>Назад</button>
+      <LegalFooter />
+    </main>
+  )
+
   return (
     <main className="with-nav">
       <h1>Pro</h1>
@@ -20,20 +59,24 @@ export function Pro({ onBack }: { onBack: () => void }) {
         <p className="pro-head"><b>{name}</b></p>
         <p className="muted">{about}</p>
       </section>)}
-
-      <h2>Стоимость</h2>
-      <div className="stack">
-        {PLANS.map(p => <section key={p.id} className="card stack">
-          <p className="pro-head"><b>Pro на {p.name}</b><span className="price">{p.price.toLocaleString('ru-RU')} ₽</span></p>
-          <p className="muted">{p.note}</p>
-          <button className="primary" disabled>Оплата скоро</button>
-        </section>)}
-      </div>
-      <p className="muted">Без автопродления: деньги списываются один раз, повторных списаний нет. Доступ открывается сразу после оплаты и действует указанный срок. Неиспользованные дни можно вернуть по запросу на почту. Подробно — в оферте.</p>
-      <p className="muted">Оплата картой или СБП через сервис Robokassa. Данные карты вводятся на стороне Robokassa и к нам не попадают. Чек придёт на почту, которую вы укажете при оплате.</p>
-
+      <Tariffs />
       <button onClick={onBack}>Назад</button>
       <LegalFooter />
     </main>
   )
+}
+
+function Tariffs() {
+  return <>
+    <h2>Стоимость</h2>
+    <div className="stack">
+      {PLANS.map(p => <section key={p.id} className="card stack">
+        <p className="pro-head"><b>Pro на {p.name}</b><span className="price">{p.price.toLocaleString('ru-RU')} ₽</span></p>
+        <p className="muted">{p.note}</p>
+        <button className="primary" disabled>Оплата скоро</button>
+      </section>)}
+    </div>
+    <p className="muted">Без автопродления: деньги списываются один раз, повторных списаний нет. Доступ открывается сразу после оплаты и действует указанный срок. Неиспользованные дни можно вернуть по запросу на почту. Подробно — в оферте.</p>
+    <p className="muted">Оплата картой или СБП через сервис Robokassa. Данные карты вводятся на стороне Robokassa и к нам не попадают. Чек придёт на почту, которую вы укажете при оплате.</p>
+  </>
 }

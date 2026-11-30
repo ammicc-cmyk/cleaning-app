@@ -171,3 +171,15 @@ describe('план сессии', () => {
     expect(flat.match(/SUMMARY:Небольшая уборка/g)).toHaveLength(8)
   })
 })
+
+describe('содержимое Pro с сервера', async () => {
+  const { isContent } = await import('../src/screens/ProContent')
+  const ok = { v: 1, plans: [{ id: 'a', title: 'План', about: 'О плане', steps: [{ text: 'Шаг', min: 2 }] }], programs: [{ id: 'b', title: 'Курс', about: 'О курсе', days: [{ title: 'День', text: 'Дело', min: 5 }] }] }
+  it('принимает правильное', () => expect(isContent(ok)).toBe(true))
+  it('отбрасывает испорченное', () => {
+    expect(isContent(null)).toBe(false)
+    expect(isContent({ ...ok, v: 2 })).toBe(false)
+    expect(isContent({ ...ok, plans: [{ ...ok.plans[0], steps: [] }] })).toBe(false)
+    expect(isContent({ ...ok, programs: [{ ...ok.programs[0], days: [{ title: 'x', text: 'y', min: 999 }] }] })).toBe(false)
+  })
+})

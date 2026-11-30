@@ -194,7 +194,7 @@ export function App() {
               : screen === 'profile'
                 ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} />
                 : screen === 'pro'
-                  ? <Pro onBack={() => go(proFrom)} />
+                  ? <Pro state={state} update={update} onBack={() => go(proFrom)} onSession={sec => update({ sessions: mergeSessions(ref.current.sessions, [{ at: Math.floor(Date.now() / 1000) - sec, sec }]) })} />
                   : <Today state={state} update={update} onStart={start} onZone={setFocus} onPro={openPro} />}
             <nav aria-label="Разделы">
               {NAV.map(([id, name]) => <button key={id} aria-current={screen === id ? 'page' : undefined}

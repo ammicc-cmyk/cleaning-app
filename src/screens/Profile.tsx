@@ -7,6 +7,7 @@ import { Account, type SyncStatus } from './Account'
 import { cloudEnabled } from '../storage/cloud'
 import { downloadText } from '../download'
 import { LegalFooter } from './LegalFooter'
+import { clearProCache } from './ProContent'
 import type { AppState } from '../storage/store'
 
 interface Props { state: AppState; update: (p: Partial<AppState>) => void; onRestore: (b: Backup) => void; sync: SyncStatus; onPro: () => void }
@@ -76,7 +77,7 @@ export function Profile({ state, update, onRestore, sync, onPro }: Props) {
       }}>Добавить в календарь</button>
       <p className="muted" role="status">{reminderMsg || 'Раз в день. Любой день можно удалить в самом календаре.'}</p>
 
-      {cloudEnabled && <Account state={state} status={sync} onSession={session => update({ session })} />}
+      {cloudEnabled && <Account state={state} status={sync} onSession={session => { if (!session) clearProCache(); update(session ? { session } : { session: null, proUntil: 0 }) }} />}
 
       {state.sessions.length > 0 && <>
         <h2>Сохранить копию прогресса</h2>

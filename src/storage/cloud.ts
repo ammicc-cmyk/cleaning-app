@@ -25,7 +25,8 @@ export const logout = (session: string) => call<object>('POST', '/v1/logout', se
 export const requestReset = (email: string) => call<object>('POST', '/v1/reset', null, { email })
 export const confirmReset = async (token: string, password: string) => (await call<Token>('POST', '/v1/reset/confirm', null, { token, password })).token
 export const me = (session: string) => call<{ proUntil: number }>('GET', '/v1/me', session)
-export const getProgress = (session: string) => call<{ data: unknown }>('GET', '/v1/progress', session)
+export const getPro = (session: string) => call<{ proUntil: number; content: unknown }>('GET', '/v1/pro', session)
+export const getProgress =(session: string) => call<{ data: unknown }>('GET', '/v1/progress', session)
 export const putProgress = (session: string, data: unknown) => call<object>('PUT', '/v1/progress', session, { data })
 export const deleteAccount = (session: string) => call<object>('DELETE', '/v1/account', session)
 
