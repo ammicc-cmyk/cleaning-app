@@ -106,3 +106,6 @@ input[type=text] { width:100%; min-height:48px; padding:8px 12px; border:1px sol
 .zone[data-zone="living"] { --z:#8cc0a9; }
 .zone[data-zone="desk"] { --z:#e39aa8; }
 .zone[data-zone="extra"] { --z:#6fc2bf; }
+.price { font-weight:700; white-space:nowrap; }
+.legal { margin-top:20px; display:grid; gap:6px; color:var(--muted); font-size:13px; line-height:1.5; }
+.legal a { color:inherit; }

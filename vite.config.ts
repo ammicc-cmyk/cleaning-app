@@ -35,7 +35,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       // Шрифты нужны и без сети: кэшируем кириллицу и латиницу, редкие наборы грузятся по требованию.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg}', '**/*-{cyrillic,latin}-wght-normal-*.woff2'] },
+      // Документы в /legal/ лежат только на сервере: service worker не должен подменять их приложением.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg}', '**/*-{cyrillic,latin}-wght-normal-*.woff2'],
+        navigateFallbackDenylist: [/\/legal\//],
+      },
       manifest: {
         name: 'Уборка 15 минут',
         short_name: 'Уборка 15 мин',

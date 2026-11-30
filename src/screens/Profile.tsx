@@ -6,6 +6,7 @@ import { reminderIcs } from '../domain/reminder'
 import { Autosave, type SyncStatus } from './Autosave'
 import { cloudEnabled } from '../storage/cloud'
 import { downloadText } from '../download'
+import { LegalFooter } from './LegalFooter'
 import type { AppState } from '../storage/store'
 
 interface Props { state: AppState; update: (p: Partial<AppState>) => void; onRestore: (b: Backup) => void; sync: SyncStatus; onPro: () => void }
@@ -95,10 +96,11 @@ export function Profile({ state, update, onRestore, sync, onPro }: Props) {
       <p role="status">{msg}</p>
 
       <h2>PRO</h2>
-      <p className="muted">Пока не подключён. Всё, что сейчас работает, бесплатно.</p>
+      <p className="muted">Готовые планы на случай и программы на 7–14 дней. Всё, что сейчас работает, остаётся бесплатным.</p>
       <div className="rows">
-        <button onClick={onPro}><span>Что будет в Pro</span><small>скоро</small></button>
+        <button onClick={onPro}><span>Что входит в Pro</span><small>от 199 ₽</small></button>
       </div>
+      <LegalFooter />
     </main>
   )
 }

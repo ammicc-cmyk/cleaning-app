@@ -27,7 +27,7 @@ export function Zones({ state, onZone, onRestart, onPro }: Props) {
         </div>
       </section>
       <div className="rows">
-        <button onClick={onPro}><span>Что будет в Pro</span><small>скоро</small></button>
+        <button onClick={onPro}><span>Что входит в Pro</span><small>от 199 ₽</small></button>
       </div>
     </main>
   )

@@ -28,7 +28,13 @@ const readCodeLink = () =>
 export function App() {
   const [state, setState] = useState<AppState>(load)
   const ref = useRef(state)
-  const [screen, setScreen] = useState<Screen>('today')
+  // Прямая ссылка uborka15min.ru/#pro открывает описание и цены Pro.
+  const [screen, setScreen] = useState<Screen>(() => (location.hash === '#pro' ? 'pro' : 'today'))
+  useEffect(() => {
+    const onHash = () => { if (location.hash === '#pro') { setScreen('pro'); window.scrollTo(0, 0) } }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [result, setResult] = useState<Result>({ sec: 0, done: [], pending: null })
   const [saveOk, setSaveOk] = useState(true)
   const [incoming, setIncoming] = useState(readLink)
