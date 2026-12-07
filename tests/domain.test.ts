@@ -237,3 +237,20 @@ describe('семейный план', async () => {
     expect(new Set(all).size).toBe(all.length)
   })
 })
+
+describe('ручная правка семейного плана', async () => {
+  const { moveTask, removeTask, addable, canDo } = await import('../src/domain/family')
+  const { TASKS } = await import('../src/content/tasks')
+  const plan = { mom: ['k1', 'k2'], kid: ['h1'] }
+  it('передать дело другому: у прежнего исчезает, у нового появляется', () => {
+    expect(moveTask(plan, 'k1', 'kid')).toEqual({ mom: ['k2'], kid: ['h1', 'k1'] })
+    expect(moveTask(plan, 'k1', 'dad')).toEqual({ mom: ['k2'], kid: ['h1'], dad: ['k1'] })
+  })
+  it('убрать дело', () => expect(removeTask(plan, 'h1')).toEqual({ mom: ['k1', 'k2'], kid: [] }))
+  it('добавить можно только подходящее и ещё не занятое', () => {
+    const list = addable('child', plan, [], TASKS, 50)
+    expect(list.length).toBeGreaterThan(0)
+    for (const t of list) { expect(canDo('child', t)).toBe(true); expect(['k1', 'k2', 'h1']).not.toContain(t.id) }
+    expect(new Set(list.map(t => t.id)).size).toBe(list.length)
+  })
+})

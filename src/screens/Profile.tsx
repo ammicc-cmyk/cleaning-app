@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { plural, summary } from '../domain/progress'
 import { HOMES } from '../content/home'
 import { decodeBackup, encodeBackup, type Backup } from '../domain/backup'
@@ -23,6 +23,11 @@ export function Profile({ state, update, onRestore, sync, onPro, onSession, open
   // Из Pro кнопки «Открыть семью» и «Войти, чтобы оплатить» приводят сюда: нужный раздел сразу открыт.
   const [familyOpen, setFamilyOpen] = useState(openPart === 'family')
   const [accountOpen, setAccountOpen] = useState(openPart === 'account')
+  useEffect(() => {
+    if (!openPart) return
+    const t = setTimeout(() => document.getElementById(`part-${openPart}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150)
+    return () => clearTimeout(t)
+  }, [openPart])
   const s = summary(state.sessions, Date.now())
   const code = encodeBackup(state)
   const unsaved = Math.max(0, state.sessions.length - state.backedUp)
@@ -100,15 +105,19 @@ export function Profile({ state, update, onRestore, sync, onPro, onSession, open
           <p className="muted" role="status">{reminderMsg || 'Раз в день. Любой день можно удалить в самом календаре.'}</p>
         </Fold>
 
-        {cloudEnabled && state.session && <Fold title="Семья" open={familyOpen} onToggle={setFamilyOpen}>
+        {cloudEnabled && state.session && <Fold id="part-family" title="Семья" hint={state.proUntil * 1000 > Date.now() ? undefined : 'входит в Pro'} open={familyOpen} onToggle={setFamilyOpen}>
           <Family state={state} onPro={onPro} onSession={onSession} />
+        </Fold>}
+        {cloudEnabled && !state.session && !state.kid && <Fold title="Семья" hint="входит в Pro">
+          <p className="muted">Общий план на день для всех дома: каждый делает свою часть, дети — немного и попроще. Работает в Pro: нужны аккаунт и оплаченный Pro.</p>
+          <button onClick={onPro}>Что даёт Pro и сколько стоит</button>
         </Fold>}
         {state.kid && <Fold title="Семья" hint="телефон подключён">
           <p className="muted">Этот телефон подключён к семье: дела от взрослых видны на экране «Сегодня».</p>
           <button className="link" onClick={() => update({ kid: null })}>Отключить этот телефон от семьи</button>
         </Fold>}
 
-        {cloudEnabled && <Fold title="Аккаунт" open={accountOpen} onToggle={setAccountOpen} hint={state.session ? 'вход выполнен' : 'не обязателен'}>
+        {cloudEnabled && <Fold id="part-account" title="Аккаунт" open={accountOpen} onToggle={setAccountOpen} hint={state.session ? 'вход выполнен' : 'не обязателен'}>
           <Account state={state} status={sync} onSession={session => { if (!session) clearProCache(); update(session ? { session } : { session: null, proUntil: 0 }) }} />
         </Fold>}
 

@@ -12,6 +12,26 @@ const NOT_FOR_KIDS = /плит|средств|химич|смесител|уни
 export const canDo = (kind: Kind, t: Task) =>
   kind === 'adult' || (kind === 'teen' ? t.layer !== 'deep' : t.layer === 'routine' && t.min <= 3 && !NOT_FOR_KIDS.test(t.text))
 
+export type DayPlan = Record<string, string[]>
+
+/** Ручная правка плана взрослым. Каждое дело — только у одного участника. */
+export function moveTask(plan: DayPlan, id: string, to: string): DayPlan {
+  const out: DayPlan = Object.fromEntries(Object.entries(plan).map(([mid, ids]) => [mid, ids.filter(x => x !== id)]))
+  out[to] = [...(out[to] ?? []), id]
+  return out
+}
+export const removeTask = (plan: DayPlan, id: string): DayPlan =>
+  Object.fromEntries(Object.entries(plan).map(([mid, ids]) => [mid, ids.filter(x => x !== id)]))
+
+/** Что можно добавить участнику: подходит ему по силам и ещё ни у кого нет. Сначала те, что пора сделать. */
+export function addable(kind: Kind, plan: DayPlan, ready: Task[], all: Task[], limit = 8): Task[] {
+  const taken = new Set(Object.values(plan).flat())
+  const seen = new Set<string>()
+  return [...ready, ...all]
+    .filter(t => canDo(kind, t) && !taken.has(t.id) && !seen.has(t.id) && seen.add(t.id))
+    .slice(0, limit)
+}
+
 /**
  * Делит дела на день между участниками. Каждое дело получает тот, у кого больше свободных минут
  * и кому оно подходит, поэтому нагрузка выходит ровной, а неприятные дела не достаются всё время одному.

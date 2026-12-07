@@ -232,7 +232,7 @@ export function App() {
                 ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} onSession={addSession} openPart={profilePart} />
                 : screen === 'pro'
                   ? <Pro key={proKey} state={state} update={update} onSession={addSession} onFamily={() => go('profile', 'family')} onLogin={() => go('profile', 'account')} />
-                  : <Today state={state} update={update} onStart={start} onZone={setFocus} />}
+                  : <Today state={state} update={update} onStart={start} onZone={setFocus} onFamily={() => go('profile', 'family')} onSession={addSession} />}
             <nav aria-label="Разделы">
               {NAV.map(([id, name]) => <button key={id} aria-current={screen === id ? 'page' : undefined}
                 onClick={() => go(id)}><NavIcon name={id === 'victory' ? 'today' : id} />{name}</button>)}

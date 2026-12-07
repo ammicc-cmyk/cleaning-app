@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 import qrcode from 'qrcode-generator'
 
 /** Свёртка раздела: заголовок со стрелкой, содержимое открывается по нажатию. */
-export function Fold({ title, hint, open, onToggle, children }: {
-  title: string; hint?: ReactNode; open?: boolean; onToggle?: (open: boolean) => void; children: ReactNode
+export function Fold({ id, title, hint, open, onToggle, children }: {
+  id?: string; title: string; hint?: ReactNode; open?: boolean; onToggle?: (open: boolean) => void; children: ReactNode
 }) {
   return (
-    <details className="fold" open={open} onToggle={onToggle && (e => onToggle(e.currentTarget.open))}>
+    <details id={id} className="fold" open={open} onToggle={onToggle && (e => onToggle(e.currentTarget.open))}>
       <summary><span>{title}</span>{hint !== undefined && <small>{hint}</small>}</summary>
       <div className="fold-body">{children}</div>
     </details>
