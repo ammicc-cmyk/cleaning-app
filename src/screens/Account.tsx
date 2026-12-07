@@ -40,7 +40,6 @@ export function Account({ state, status, onSession }: Props) {
     const s = state.session
     return (
       <>
-        <h2>Аккаунт</h2>
         <p className="muted" role="status">{STATUS[status] || 'Прогресс сохраняется в аккаунте и восстановится на другом устройстве после входа.'}</p>
         <button disabled={busy} onClick={() => run(async () => { await logout(s).catch(() => {}); onSession(null) })}>Выйти на этом устройстве</button>
         {!confirmDelete
@@ -57,7 +56,6 @@ export function Account({ state, status, onSession }: Props) {
 
   return (
     <>
-      <h2>Аккаунт</h2>
       <p className="muted">Не обязателен. Нужен, чтобы прогресс сохранялся на сервере и возвращался на другом телефоне, и для Pro.</p>
       <div className="segments" role="group" aria-label="Аккаунт">
         <button aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setMsg('') }}>Вход</button>

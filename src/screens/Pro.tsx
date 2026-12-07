@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { CloudError, payCreate } from '../storage/cloud'
 import { LegalFooter } from './LegalFooter'
+import { Fold } from './Fold'
 import { PlanRun, ProgramView, programDone, useProContent, type Plan, type Program } from './ProContent'
 import type { AppState } from '../storage/store'
 
@@ -16,17 +17,20 @@ const FEATURES = [
   ['Семья', 'Общий план на день для всех дома, до 6 человек. Приложение делит дела по силам: детям — меньше и проще. Телефон ребёнка подключается по ссылке, без почты и пароля.'],
 ] as const
 
-interface Props { state: AppState; update: (p: Partial<AppState>) => void; onSession: (sec: number) => void; onProfile: () => void }
+interface Props { state: AppState; update: (p: Partial<AppState>) => void; onSession: (sec: number) => void; onFamily: () => void; onLogin: () => void }
 
 const back = (to: () => void) => () => { to(); window.scrollTo(0, 0) }
 
-export function Pro({ state, update, onSession, onProfile }: Props) {
+export function Pro({ state, update, onSession, onFamily, onLogin }: Props) {
   const active = !!state.session && state.proUntil * 1000 > Date.now()
   const onProUntil = useCallback((proUntil: number) => update({ proUntil }), [update])
   const { content, error } = useProContent(active ? state.session : null, state.proUntil, onProUntil)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [program, setProgram] = useState<Program | null>(null)
   const open = (f: () => void) => { f(); window.scrollTo(0, 0) }
+  // Какие разделы открыты — помним, пока открыт экран Pro, чтобы после плана вернуться туда же.
+  const [folds, setFolds] = useState<Record<string, boolean>>({})
+  const fold = (id: string) => ({ open: !!folds[id], onToggle: (o: boolean) => setFolds(f => (f[id] === o ? f : { ...f, [id]: o })) })
 
   if (plan) return <PlanRun plan={plan} home={state.home} onCancel={back(() => setPlan(null))} onFinish={sec => { onSession(sec); open(() => setPlan(null)) }} />
   if (program) return <ProgramView program={program} home={state.home} onBack={back(() => setProgram(null))} />
@@ -37,14 +41,15 @@ export function Pro({ state, update, onSession, onProfile }: Props) {
       <p className="pro-on">Pro открыт до {new Date(state.proUntil * 1000).toLocaleDateString('ru-RU')}</p>
       {!content && <p role="status">{error || 'Загружаем материалы…'}</p>}
       {content && <>
-        <h2>Планы на случай</h2>
+        <Fold {...fold('plans')} title="Планы на случай" hint={content.plans.length}>
         <p className="muted">Когда нужно быстро. Выберите ситуацию — приложение проведёт по шагам с таймером.</p>
         <div className="rows">
           {content.plans.map(p => <button key={p.id} className="pro-row" onClick={() => open(() => setPlan(p))}>
             <span><b>{p.title}</b><small>{p.about}</small></span><small>{p.steps.reduce((n, s) => n + s.min, 0)} мин</small>
           </button>)}
         </div>
-        <h2>Программы</h2>
+        </Fold>
+        <Fold {...fold('programs')} title="Программы" hint={content.programs.length}>
         <p className="muted">Когда хочется навести порядок в одном месте без спешки: по одному небольшому шагу в день.</p>
         <div className="rows">
           {content.programs.map(p => {
@@ -55,16 +60,17 @@ export function Pro({ state, update, onSession, onProfile }: Props) {
             </button>
           })}
         </div>
+        </Fold>
       </>}
-      <h2>Семья</h2>
-      <p className="muted">Общий план на день для всех дома. Настраивается в профиле.</p>
-      <div className="rows"><button onClick={onProfile}><span>Открыть семью в профиле</span></button></div>
-      <details className="card">
-        <summary>Продлить Pro</summary>
+      <Fold {...fold('family')} title="Семья">
+        <p className="muted">Общий план на день для всех дома. Настраивается в профиле.</p>
+        <div className="rows"><button onClick={onFamily}><span>Открыть семью в профиле</span></button></div>
+      </Fold>
+      <Fold {...fold('renew')} title="Продлить Pro">
         <p className="muted">Новые дни прибавятся к оставшимся.</p>
-        <Tariffs session={state.session} onLogin={onProfile} />
-      </details>
-      <LegalFooter />
+        <Tariffs session={state.session} onLogin={onLogin} />
+        <LegalFooter />
+      </Fold>
     </main>
   )
 
@@ -77,7 +83,7 @@ export function Pro({ state, update, onSession, onProfile }: Props) {
         <p className="muted">{about}</p>
       </section>)}
       <h2>Стоимость</h2>
-      <Tariffs session={state.session} onLogin={onProfile} />
+      <Tariffs session={state.session} onLogin={onLogin} />
       <LegalFooter />
     </main>
   )

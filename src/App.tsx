@@ -167,7 +167,8 @@ export function App() {
   const dropKid = useCallback(() => update({ kid: null }), [update])
   // Нажатие на вкладку Pro всегда возвращает к списку планов, даже из открытого плана.
   const [proKey, setProKey] = useState(0)
-  const go = (s: Screen) => { setScreen(s); if (s === 'pro') setProKey(k => k + 1); window.scrollTo(0, 0) }
+  const [profilePart, setProfilePart] = useState<'family' | 'account' | null>(null)
+  const go = (s: Screen, part: typeof profilePart = null) => { setScreen(s); setProfilePart(part); if (s === 'pro') setProKey(k => k + 1); window.scrollTo(0, 0) }
   const openPro = () => go('pro')
   const restore = (b: Backup) => {
     const c = ref.current
@@ -213,9 +214,9 @@ export function App() {
             {screen === 'zones'
               ? <Zones state={state} onRestart={() => start(5, 'routine')} onZone={zone => { setFocus(zone); go('today') }} />
               : screen === 'profile'
-                ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} onSession={addSession} />
+                ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} onSession={addSession} openPart={profilePart} />
                 : screen === 'pro'
-                  ? <Pro key={proKey} state={state} update={update} onSession={addSession} onProfile={() => go('profile')} />
+                  ? <Pro key={proKey} state={state} update={update} onSession={addSession} onFamily={() => go('profile', 'family')} onLogin={() => go('profile', 'account')} />
                   : <Today state={state} update={update} onStart={start} onZone={setFocus}
                     family={state.kid && <KidCard device={state.kid} guiltFree={state.guiltFree} onSession={addSession} onGone={dropKid} />} />}
             <nav aria-label="Разделы">

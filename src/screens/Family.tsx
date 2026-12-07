@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { taskById } from '../content/tasks'
 import { KIND_NAME, splitPlan, type Kind } from '../domain/family'
 import { readyAll } from '../domain/planner'
@@ -9,6 +9,7 @@ import {
 } from '../storage/cloud'
 import type { AppState } from '../storage/store'
 import { PlanRun, type Plan } from './ProContent'
+import { QrCode } from './Fold'
 
 interface Props { state: AppState; onPro: () => void; onSession: (sec: number) => void }
 
@@ -32,6 +33,9 @@ export function Family({ state, onPro, onSession }: Props) {
   const [link, setLink] = useState<{ who: string; url: string } | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
   const [run, setRun] = useState<string[] | null>(null)
+  // Новый код показываем на виду: блок с ним может оказаться выше кнопки, которую нажали.
+  const linkRef = useRef<HTMLElement>(null)
+  useEffect(() => { if (link) linkRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [link])
 
   const load = useCallback(() => familyGet(session).then(setFam).catch(e => setMsg(err(e))), [session])
   useEffect(() => { void load() }, [load])
@@ -49,11 +53,10 @@ export function Family({ state, onPro, onSession }: Props) {
     onFinish={sec => { onSession(sec); void act(async () => { await familyDone(session, todayStr(), run, sec); return familyGet(session) }); setRun(null) }} />
 
   const pro = state.proUntil * 1000 > Date.now()
-  if (!fam) return <><h2>Семья</h2><p className="muted" role="status">{msg || 'Загружаем…'}</p></>
+  if (!fam) return <><p className="muted" role="status">{msg || 'Загружаем…'}</p></>
 
   if (!fam.fid) return (
     <>
-      <h2>Семья</h2>
       <p className="muted">Распределите дела на день между всеми дома: каждый делает свою часть, дети — немного и попроще. У детей не нужна почта: их телефон подключается по ссылке от вас.</p>
       {pro ? <>
         <label className="field">Как вас называть в семье
@@ -74,7 +77,6 @@ export function Family({ state, onPro, onSession }: Props) {
 
   return (
     <>
-      <h2>Семья</h2>
       {!state.guiltFree && <p className="muted">Общая копилка семьи: {total} {plural(total, 'минута', 'минуты', 'минут')} заботы о доме.</p>}
 
       <section className="card stack">
@@ -90,7 +92,7 @@ export function Family({ state, onPro, onSession }: Props) {
         {mine.length > 0 && <button className="primary" onClick={() => { setRun(mine); window.scrollTo(0, 0) }}>Начать мои дела</button>}
       </section>
 
-      <h2>Участники</h2>
+      <h3>Участники</h3>
       <div className="stack">
         {members.map(m => <section key={m.mid} className="card stack">
           <p className="pro-head"><b>{m.name}</b><small className="muted">{KIND_NAME[m.kind]}{m.mid === fam.me ? ' · это вы' : ''}</small></p>
@@ -106,13 +108,17 @@ export function Family({ state, onPro, onSession }: Props) {
         </section>)}
       </div>
 
-      {link && <section className="card stack">
-        <p>Ссылка для: <b>{link.who}</b>. Она скопирована — отправьте её на нужный телефон и откройте там. Ссылка одноразовая{link.url.includes('#device=') ? ' и действует сутки' : ' и действует 7 дней'}.</p>
+      {link && <section className="card stack" ref={linkRef}>
+        <p className="pro-head"><b>Подключить: {link.who}</b></p>
+        <p>Наведите камеру нужного телефона на код и откройте ссылку.</p>
+        <QrCode text={link.url} />
+        <p className="muted">Или отправьте ссылку в сообщении — она уже скопирована. Ссылка одноразовая{link.url.includes('#device=') ? ' и действует сутки' : ' и действует 7 дней'}.</p>
         <code className="code">{link.url}</code>
+        <button onClick={() => setLink(null)}>Готово</button>
       </section>}
 
       {fam.isOwner && members.length < 6 && <>
-        <h2>Добавить</h2>
+        <h3>Добавить</h3>
         <label className="field">Имя или прозвище
           <input type="text" maxLength={20} value={name} onChange={e => setName(e.target.value)} placeholder="Например, Миша" />
         </label>
@@ -120,7 +126,16 @@ export function Family({ state, onPro, onSession }: Props) {
           {(['child', 'teen', 'adult'] as Kind[]).map(k => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{KIND_NAME[k]}</button>)}
         </div>
         <p className="muted">Храним только имя или прозвище и эту отметку. Ни почты, ни даты рождения.</p>
-        <button disabled={busy || !name.trim()} onClick={() => act(async () => { const r = await familyAdd(session, name.trim(), kind); setName(''); return r })}>Добавить в семью</button>
+        <p className="muted">После добавления появится QR-код: наведите на него камеру телефона участника, и его дела будут видны там. Если своего телефона нет, код можно просто закрыть.</p>
+        <button disabled={busy || !name.trim()} onClick={() => act(async () => {
+          const who = name.trim()
+          const before = new Set(members.map(m => m.mid))
+          const r = await familyAdd(session, who, kind)
+          setName('')
+          const added = r.members?.find(m => !before.has(m.mid))
+          if (added) { const c = await familyDeviceCode(session, added.mid); await share(added.name, familyLink('device', c.fid, c.code)) }
+          return r
+        })}>Добавить в семью</button>
         <button disabled={busy} onClick={() => act(async () => { const r = await familyInvite(session); await share('взрослого со своим аккаунтом', familyLink('join', fam.fid!, r.code)) })}>Пригласить взрослого со своей почтой</button>
       </>}
 

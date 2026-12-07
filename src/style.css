@@ -79,6 +79,16 @@ input[type=time] { min-height:48px; padding:8px 12px; border:1px solid var(--lin
 .pro-main .pro-head { font-size:21px; }
 .soon {font-size:13px; font-weight:600; padding:1px 10px; border-radius:999px; background:var(--soft); color:var(--accent); }
 summary { cursor:pointer; min-height:32px; font-weight:600; }
+h3 { font-size:16px; margin:8px 0 0; }
+.fold { border-bottom:1px solid var(--line); padding:4px 0 12px; }
+.fold > summary { list-style:none; display:flex; align-items:center; gap:12px; min-height:48px; font-family:var(--font-display); font-weight:800; font-size:19px; }
+.fold > summary::-webkit-details-marker { display:none; }
+.fold > summary small { margin-left:auto; font-family:inherit; font-size:14px; font-weight:400; color:var(--muted); text-align:right; }
+.fold > summary::after { content:''; flex:none; width:9px; height:9px; margin:0 6px 4px auto; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:transform .2s; }
+.fold > summary:has(small)::after { margin-left:0; }
+.fold[open] > summary::after { transform:rotate(-135deg); margin-bottom:-4px; }
+.fold-body { display:flex; flex-direction:column; gap:14px; padding-top:4px; }
+.qr { width:min(240px, 70vw); align-self:center; border-radius:12px; }
 summary:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
 details .chips { margin-top:12px; }
 dl { margin:8px 0 0; display:grid; gap:12px; }

@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import type { Minutes, ZoneId } from '../content/tasks'
 import { nextWeekZone, weekName } from '../content/home'
 import { PlanList, ZoneTag } from './PlanList'
-import { LegalFooter } from './LegalFooter'
 import { TIPS } from '../content/tips'
 import { buildPlan, focusInfo, skip } from '../domain/planner'
 import { plural } from '../domain/progress'
@@ -66,7 +65,6 @@ export function Today({ state, update, onStart, onZone, family }: Props) {
         <p>{TIPS[tip]!.text}</p>
         <button className="link" onClick={() => setTip((tip + 1) % TIPS.length)}>Ещё подсказка</button>
       </section>
-      <LegalFooter />
     </main>
   )
 }
