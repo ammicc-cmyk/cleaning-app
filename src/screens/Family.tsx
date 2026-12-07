@@ -19,7 +19,7 @@ const err = (e: unknown) => e instanceof CloudError && e.status === 402
 /** Перечень дел участника как план для пошагового прохождения с таймером. */
 export const tasksPlan = (title: string, ids: string[]): Plan => ({
   id: 'family', title, about: '',
-  steps: ids.map(id => taskById(id)).filter(t => !!t).map(t => ({ text: t!.text, min: t!.min })),
+  steps: ids.map(id => taskById(id)).filter(t => !!t).map(t => ({ text: t!.text, min: t!.min, zone: t!.zone })),
 })
 
 export function Family({ state, onPro, onSession }: Props) {
@@ -45,7 +45,7 @@ export function Family({ state, onPro, onSession }: Props) {
     try { await navigator.clipboard.writeText(url) } catch { /* покажем ссылку на экране */ }
   }
 
-  if (run && fam?.fid) return <PlanRun plan={tasksPlan('Мои дела в семье', run)} onCancel={() => setRun(null)}
+  if (run && fam?.fid) return <PlanRun plan={tasksPlan('Мои дела в семье', run)} home={state.home} onCancel={() => setRun(null)}
     onFinish={sec => { onSession(sec); void act(async () => { await familyDone(session, todayStr(), run, sec); return familyGet(session) }); setRun(null) }} />
 
   const pro = state.proUntil * 1000 > Date.now()

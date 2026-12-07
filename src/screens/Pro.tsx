@@ -25,8 +25,8 @@ export function Pro({ state, update, onBack, onSession, onLogin }: Props) {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [program, setProgram] = useState<Program | null>(null)
 
-  if (plan) return <PlanRun plan={plan} onCancel={() => setPlan(null)} onFinish={sec => { onSession(sec); setPlan(null) }} />
-  if (program) return <ProgramView program={program} onBack={() => setProgram(null)} />
+  if (plan) return <PlanRun plan={plan} home={state.home} onCancel={() => setPlan(null)} onFinish={sec => { onSession(sec); setPlan(null) }} />
+  if (program) return <ProgramView program={program} home={state.home} onBack={() => setProgram(null)} />
 
   if (active) return (
     <main className="with-nav">

@@ -182,6 +182,11 @@ describe('содержимое Pro с сервера', async () => {
     expect(isContent({ ...ok, plans: [{ ...ok.plans[0], steps: [] }] })).toBe(false)
     expect(isContent({ ...ok, programs: [{ ...ok.programs[0], days: [{ title: 'x', text: 'y', min: 999 }] }] })).toBe(false)
   })
+  it('место шага: комната, вся квартира или на выбор; неизвестное отбрасывает', () => {
+    const withZone = (zone: unknown) => ({ ...ok, plans: [{ ...ok.plans[0], steps: [{ text: 'Шаг', min: 2, zone }] }] })
+    for (const z of ['kitchen', 'bath', 'home', 'any']) expect(isContent(withZone(z))).toBe(true)
+    expect(isContent(withZone('roof'))).toBe(false)
+  })
 })
 
 describe('копилка и комната Минутки', async () => {

@@ -22,7 +22,7 @@ export function KidCard({ device, guiltFree, onSession, onGone }: Props) {
     return () => document.removeEventListener('visibilitychange', again)
   }, [load])
 
-  if (run) return <PlanRun plan={tasksPlan('Мои дела', run)} onCancel={() => setRun(null)} onFinish={sec => {
+  if (run) return <PlanRun plan={tasksPlan('Мои дела', run)} home={null} onCancel={() => setRun(null)} onFinish={sec => {
     onSession(sec)
     void kidDone(device, todayStr(), run, sec).then(load).catch(() => setMsg('Сделанное сохранится, когда появится связь.'))
     setRun(null)

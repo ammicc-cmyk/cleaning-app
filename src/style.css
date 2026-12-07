@@ -92,7 +92,8 @@ input[type=text] { width:100%; min-height:48px; padding:8px 12px; border:1px sol
 .plan [data-state=now] { font-weight:600; }
 .plan [data-state=done] .num { background:var(--accent); border-color:var(--accent); color:var(--on); }
 .tags { display:flex; align-items:center; gap:8px; }
-.center .focus .tags { justify-content:center; }
+.center .focus .tags, .center .card .tags { justify-content:center; }
+.tags:empty { display:none; }
 .num { display:inline-grid; place-items:center; min-width:22px; height:22px; padding:0 4px; border:1px solid var(--line); border-radius:999px; font-size:13px; font-weight:600; line-height:1; }.plan li { display:grid; justify-items:start; gap:4px; padding:10px 0; border-top:1px solid var(--line); line-height:1.35; }
 .plan li:first-child { border-top:0; }
 .plan .row { display:flex; justify-content:space-between; gap:12px; width:100%; }
@@ -106,6 +107,7 @@ input[type=text] { width:100%; min-height:48px; padding:8px 12px; border:1px sol
 .zone[data-zone="living"] { --z:#8cc0a9; }
 .zone[data-zone="desk"] { --z:#e39aa8; }
 .zone[data-zone="extra"] { --z:#6fc2bf; }
+.zone[data-zone="home"] { --z:#a8b0a6; }
 .price { font-weight:700; white-space:nowrap; }
 .legal { margin-top:20px; display:grid; gap:6px; color:var(--muted); font-size:13px; line-height:1.5; }
 .legal a { color:inherit; }
