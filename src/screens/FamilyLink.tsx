@@ -22,7 +22,8 @@ export function FamilyLink({ link, session, onKid, onJoined, onClose }: Props) {
   if (link.kind === 'device') return (
     <main>
       <h1>Подключить этот телефон к семье?</h1>
-      <p>Здесь появятся дела на сегодня, которые раздаст взрослый. Почта и пароль не нужны.</p>
+      <p>Это телефон ребёнка или подростка. Приложение станет простым: только его дела на сегодня, которые раздаёт взрослый, и комната Минутки. Почта и пароль не нужны.</p>
+      {session && <p className="muted">На этом телефоне уже выполнен вход в аккаунт. Если это телефон взрослого, подключать его так не нужно: взрослого приглашают отдельной ссылкой.</p>}
       <button className="primary" disabled={busy} onClick={async () => {
         setBusy(true)
         try { onKid(await kidClaim(link.fid, link.code)) } catch (e) { fail(e); setBusy(false) }

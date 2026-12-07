@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { Minutes, ZoneId } from '../content/tasks'
 import { nextWeekZone, weekName } from '../content/home'
 import { PlanList, ZoneTag } from './PlanList'
@@ -13,10 +13,9 @@ interface Props {
   state: AppState; update: (p: Partial<AppState>) => void
   onStart: (m: Minutes, mode?: 'auto' | 'routine') => void
   onZone: (z: ZoneId) => void
-  family?: ReactNode // дела от семьи на телефоне ребёнка
 }
 
-export function Today({ state, update, onStart, onZone, family }: Props) {
+export function Today({ state, update, onStart, onZone }: Props) {
   const [tip, setTip] = useState(() => Math.floor(Date.now() / 86_400_000) % TIPS.length)
   const now = Date.now()
   const last = state.sessions.at(-1)
@@ -33,7 +32,6 @@ export function Today({ state, update, onStart, onZone, family }: Props) {
       <h1>{!last ? 'Порядок без генеральных уборок' : away ? 'Рады вас видеть' : 'На сегодня'}</h1>
       <p className="muted">{!last ? 'Выбирать ничего не нужно: немного рутины, одно место на неделю и остановка по сигналу.'
         : away ? 'Начнём с лёгкого? Пяти минут вполне достаточно.' : 'Сделайте, сколько получится. Остановиться можно в любой момент.'}</p>
-      {family}
       {(week.weekOver || week.allDone) && <section className="card stack">
         <p className="task">{week.allDone ? `${name}: все дела сделаны` : `${name}: неделя прошла`}</p>
         <p className="muted">{!state.guiltFree && week.done > 0 && !week.allDone && `Сделано дел: ${week.done} из ${week.total}. `}{week.allDone ? 'Можно перейти дальше, когда захочется.' : 'Остальное вернётся на следующем круге.'}</p>

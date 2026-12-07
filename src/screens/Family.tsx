@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { taskById } from '../content/tasks'
+import { kidText } from '../content/kidText'
 import { KIND_NAME, splitPlan, type Kind } from '../domain/family'
 import { readyAll } from '../domain/planner'
 import { plural } from '../domain/progress'
@@ -18,9 +19,9 @@ const err = (e: unknown) => e instanceof CloudError && e.status === 402
   : e instanceof CloudError && e.status === 0 ? 'Нет связи с сервером. Попробуйте чуть позже.' : 'Не получилось. Попробуйте ещё раз.'
 
 /** Перечень дел участника как план для пошагового прохождения с таймером. */
-export const tasksPlan = (title: string, ids: string[]): Plan => ({
+export const tasksPlan = (title: string, ids: string[], ty = false): Plan => ({
   id: 'family', title, about: '',
-  steps: ids.map(id => taskById(id)).filter(t => !!t).map(t => ({ text: t!.text, min: t!.min, zone: t!.zone })),
+  steps: ids.map(id => taskById(id)).filter(t => !!t).map(t => ({ text: ty ? kidText(t!.text) : t!.text, min: t!.min, zone: t!.zone })),
 })
 
 export function Family({ state, onPro, onSession }: Props) {

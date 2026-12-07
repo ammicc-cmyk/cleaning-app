@@ -15,13 +15,14 @@ import type { SyncStatus } from './screens/Account'
 import { MailLink } from './screens/MailLink'
 import { CloudError, cloudEnabled, getProgress, me, putProgress, readFamilyLink, readMailLink } from './storage/cloud'
 import { FamilyLink } from './screens/FamilyLink'
-import { KidCard } from './screens/KidCard'
+import { KidHome, KidProfile } from './screens/KidCard'
 import { HOMES } from './content/home'
 import { prepareSound, playSignal } from './sound'
 import { NavIcon } from './NavIcon'
 
 type Screen = 'today' | 'victory' | 'pro' | 'zones' | 'profile'
 const NAV: [Screen, string][] = [['today', 'Сегодня'], ['zones', 'Сценарии'], ['pro', 'Pro'], ['profile', 'Профиль']]
+const KID_NAV: [Screen, string][] = [['today', 'Мои дела'], ['profile', 'Профиль']]
 
 const readLink = (): Backup | 'bad' | null =>
   location.hash.startsWith('#restore=') ? decodeBackup(location.hash) ?? 'bad' : null
@@ -202,6 +203,20 @@ export function App() {
     </main>
   )
 
+  // Телефон участника семьи без аккаунта: свой простой режим — только его дела и профиль.
+  if (state.kid && !state.session) return (
+    <>
+      {!saveOk && <p className="notice" role="alert">Браузер не даёт сохранять данные на этом телефоне.</p>}
+      {screen === 'profile'
+        ? <KidProfile device={state.kid} state={state} onGone={dropKid} onLeave={() => { dropKid(); go('today') }} />
+        : <KidHome device={state.kid} guiltFree={state.guiltFree} onSession={addSession} onGone={dropKid} />}
+      <nav aria-label="Разделы" style={{ gridTemplateColumns: 'repeat(2,1fr)' }}>
+        {KID_NAV.map(([id, name]) => <button key={id} aria-current={(id === 'profile') === (screen === 'profile') ? 'page' : undefined}
+          onClick={() => go(id)}><NavIcon name={id === 'profile' ? 'profile' : 'today'} />{name}</button>)}
+      </nav>
+    </>
+  )
+
   return (
     <>
       {paid && <p className="notice" role="status">{state.proUntil * 1000 > Date.now() ? 'Спасибо! Pro открыт.' : 'Спасибо! Проверяем оплату — Pro откроется в течение минуты.'} <button className="link" onClick={() => setPaid(false)}>Скрыть</button></p>}
@@ -217,8 +232,7 @@ export function App() {
                 ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} onSession={addSession} openPart={profilePart} />
                 : screen === 'pro'
                   ? <Pro key={proKey} state={state} update={update} onSession={addSession} onFamily={() => go('profile', 'family')} onLogin={() => go('profile', 'account')} />
-                  : <Today state={state} update={update} onStart={start} onZone={setFocus}
-                    family={state.kid && <KidCard device={state.kid} guiltFree={state.guiltFree} onSession={addSession} onGone={dropKid} />} />}
+                  : <Today state={state} update={update} onStart={start} onZone={setFocus} />}
             <nav aria-label="Разделы">
               {NAV.map(([id, name]) => <button key={id} aria-current={screen === id ? 'page' : undefined}
                 onClick={() => go(id)}><NavIcon name={id === 'victory' ? 'today' : id} />{name}</button>)}
