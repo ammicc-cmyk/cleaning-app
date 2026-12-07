@@ -117,11 +117,6 @@ export function Profile({ state, update, onRestore, sync, onPro, onSession }: Pr
       </label>
       <p role="status">{msg}</p>
 
-      <h2>PRO</h2>
-      <p className="muted">Готовые планы на случай и программы на 7–14 дней. Всё, что сейчас работает, остаётся бесплатным.</p>
-      <div className="rows">
-        <button onClick={onPro}><span>Что входит в Pro</span><small>от 199 ₽</small></button>
-      </div>
       <LegalFooter />
     </main>
   )

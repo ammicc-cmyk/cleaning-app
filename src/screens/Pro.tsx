@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { CloudError, payCreate } from '../storage/cloud'
 import { LegalFooter } from './LegalFooter'
-import { PlanRun, ProgramView, useProContent, type Plan, type Program } from './ProContent'
+import { PlanRun, ProgramView, programDone, useProContent, type Plan, type Program } from './ProContent'
 import type { AppState } from '../storage/store'
 
 // Здесь только описание и цены. Само платное содержание приходит с сервера: репозиторий и сборка публичны.
@@ -16,39 +16,54 @@ const FEATURES = [
   ['Семья', 'Общий план на день для всех дома, до 6 человек. Приложение делит дела по силам: детям — меньше и проще. Телефон ребёнка подключается по ссылке, без почты и пароля.'],
 ] as const
 
-interface Props { state: AppState; update: (p: Partial<AppState>) => void; onBack: () => void; onSession: (sec: number) => void; onLogin: () => void }
+interface Props { state: AppState; update: (p: Partial<AppState>) => void; onSession: (sec: number) => void; onProfile: () => void }
 
-export function Pro({ state, update, onBack, onSession, onLogin }: Props) {
+const back = (to: () => void) => () => { to(); window.scrollTo(0, 0) }
+
+export function Pro({ state, update, onSession, onProfile }: Props) {
   const active = !!state.session && state.proUntil * 1000 > Date.now()
   const onProUntil = useCallback((proUntil: number) => update({ proUntil }), [update])
   const { content, error } = useProContent(active ? state.session : null, state.proUntil, onProUntil)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [program, setProgram] = useState<Program | null>(null)
+  const open = (f: () => void) => { f(); window.scrollTo(0, 0) }
 
-  if (plan) return <PlanRun plan={plan} home={state.home} onCancel={() => setPlan(null)} onFinish={sec => { onSession(sec); setPlan(null) }} />
-  if (program) return <ProgramView program={program} home={state.home} onBack={() => setProgram(null)} />
+  if (plan) return <PlanRun plan={plan} home={state.home} onCancel={back(() => setPlan(null))} onFinish={sec => { onSession(sec); open(() => setPlan(null)) }} />
+  if (program) return <ProgramView program={program} home={state.home} onBack={back(() => setProgram(null))} />
 
   if (active) return (
     <main className="with-nav">
       <h1>Pro</h1>
-      <p className="muted">Доступ до {new Date(state.proUntil * 1000).toLocaleDateString('ru-RU')}. Продлить можно в любой момент — дни прибавятся.</p>
+      <p className="pro-on">Pro открыт до {new Date(state.proUntil * 1000).toLocaleDateString('ru-RU')}</p>
       {!content && <p role="status">{error || 'Загружаем материалы…'}</p>}
       {content && <>
         <h2>Планы на случай</h2>
+        <p className="muted">Когда нужно быстро. Выберите ситуацию — приложение проведёт по шагам с таймером.</p>
         <div className="rows">
-          {content.plans.map(p => <button key={p.id} onClick={() => { setPlan(p); window.scrollTo(0, 0) }}>
-            <span>{p.title}</span><small>{p.steps.reduce((n, s) => n + s.min, 0)} мин</small>
+          {content.plans.map(p => <button key={p.id} className="pro-row" onClick={() => open(() => setPlan(p))}>
+            <span><b>{p.title}</b><small>{p.about}</small></span><small>{p.steps.reduce((n, s) => n + s.min, 0)} мин</small>
           </button>)}
         </div>
         <h2>Программы</h2>
+        <p className="muted">Когда хочется навести порядок в одном месте без спешки: по одному небольшому шагу в день.</p>
         <div className="rows">
-          {content.programs.map(p => <button key={p.id} onClick={() => { setProgram(p); window.scrollTo(0, 0) }}>
-            <span>{p.title}</span><small>{p.days.length} дней</small>
-          </button>)}
+          {content.programs.map(p => {
+            const done = Math.min(programDone(p.id), p.days.length)
+            return <button key={p.id} className="pro-row" onClick={() => open(() => setProgram(p))}>
+              <span><b>{p.title}</b><small>{p.about}</small></span>
+              <small>{done === 0 ? `${p.days.length} дней` : done === p.days.length ? 'пройдена' : `${done} из ${p.days.length}`}</small>
+            </button>
+          })}
         </div>
       </>}
-      <Tariffs session={state.session} onLogin={onLogin} />
-      <button onClick={onBack}>Назад</button>
+      <h2>Семья</h2>
+      <p className="muted">Общий план на день для всех дома. Настраивается в профиле.</p>
+      <div className="rows"><button onClick={onProfile}><span>Открыть семью в профиле</span></button></div>
+      <details className="card">
+        <summary>Продлить Pro</summary>
+        <p className="muted">Новые дни прибавятся к оставшимся.</p>
+        <Tariffs session={state.session} onLogin={onProfile} />
+      </details>
       <LegalFooter />
     </main>
   )
@@ -61,8 +76,8 @@ export function Pro({ state, update, onBack, onSession, onLogin }: Props) {
         <p className="pro-head"><b>{name}</b></p>
         <p className="muted">{about}</p>
       </section>)}
-      <Tariffs session={state.session} onLogin={onLogin} />
-      <button onClick={onBack}>Назад</button>
+      <h2>Стоимость</h2>
+      <Tariffs session={state.session} onLogin={onProfile} />
       <LegalFooter />
     </main>
   )
@@ -80,7 +95,6 @@ function Tariffs({ session, onLogin }: { session: string | null; onLogin: () => 
     }
   }
   return <>
-    <h2>Стоимость</h2>
     <div className="stack">
       {PLANS.map(p => <section key={p.id} className="card stack">
         <p className="pro-head"><b>Pro на {p.name}</b><span className="price">{p.price.toLocaleString('ru-RU')} ₽</span></p>

@@ -5,9 +5,9 @@ import tired from '../assets/minutka/minutka-tired.svg'
 import { focusZone } from '../domain/planner'
 import type { AppState } from '../storage/store'
 
-interface Props { state: AppState; onZone: (z: ZoneId) => void; onRestart: () => void; onPro: () => void }
+interface Props { state: AppState; onZone: (z: ZoneId) => void; onRestart: () => void }
 
-export function Zones({ state, onZone, onRestart, onPro }: Props) {
+export function Zones({ state, onZone, onRestart }: Props) {
   const current = focusZone(state)
   return (
     <main className="with-nav">
@@ -26,9 +26,6 @@ export function Zones({ state, onZone, onRestart, onPro }: Props) {
             onClick={() => { if (p.zone !== current) onZone(p.zone) }}><img src={ZONE_ART[p.zone]} alt="" />{p.name}</button>)}
         </div>
       </section>
-      <div className="rows">
-        <button onClick={onPro}><span>Что входит в Pro</span><small>от 199 ₽</small></button>
-      </div>
     </main>
   )
 }

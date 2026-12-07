@@ -13,11 +13,11 @@ import welcomeBack from '../assets/minutka/minutka-return.svg'
 interface Props {
   state: AppState; update: (p: Partial<AppState>) => void
   onStart: (m: Minutes, mode?: 'auto' | 'routine') => void
-  onZone: (z: ZoneId) => void; onPro: () => void
+  onZone: (z: ZoneId) => void
   family?: ReactNode // дела от семьи на телефоне ребёнка
 }
 
-export function Today({ state, update, onStart, onZone, onPro, family }: Props) {
+export function Today({ state, update, onStart, onZone, family }: Props) {
   const [tip, setTip] = useState(() => Math.floor(Date.now() / 86_400_000) % TIPS.length)
   const now = Date.now()
   const last = state.sessions.at(-1)
@@ -66,9 +66,6 @@ export function Today({ state, update, onStart, onZone, onPro, family }: Props) 
         <p>{TIPS[tip]!.text}</p>
         <button className="link" onClick={() => setTip((tip + 1) % TIPS.length)}>Ещё подсказка</button>
       </section>
-      {last && <div className="rows">
-        <button onClick={onPro}><span>Что входит в Pro</span><small>от 199 ₽</small></button>
-      </div>}
       <LegalFooter />
     </main>
   )

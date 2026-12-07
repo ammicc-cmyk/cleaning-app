@@ -21,7 +21,7 @@ import { prepareSound, playSignal } from './sound'
 import { NavIcon } from './NavIcon'
 
 type Screen = 'today' | 'victory' | 'pro' | 'zones' | 'profile'
-const NAV: [Screen, string][] = [['today', 'Сегодня'], ['zones', 'Сценарии'], ['profile', 'Профиль']]
+const NAV: [Screen, string][] = [['today', 'Сегодня'], ['zones', 'Сценарии'], ['pro', 'Pro'], ['profile', 'Профиль']]
 
 const readLink = (): Backup | 'bad' | null =>
   location.hash.startsWith('#restore=') ? decodeBackup(location.hash) ?? 'bad' : null
@@ -165,9 +165,10 @@ export function App() {
 
   const addSession = (sec: number) => update({ sessions: mergeSessions(ref.current.sessions, [{ at: Math.floor(Date.now() / 1000) - sec, sec }]) })
   const dropKid = useCallback(() => update({ kid: null }), [update])
-  const go = (s: Screen) => { setScreen(s); window.scrollTo(0, 0) }
-  const [proFrom, setProFrom] = useState<Screen>('today')
-  const openPro = () => { setProFrom(screen); go('pro') }
+  // Нажатие на вкладку Pro всегда возвращает к списку планов, даже из открытого плана.
+  const [proKey, setProKey] = useState(0)
+  const go = (s: Screen) => { setScreen(s); if (s === 'pro') setProKey(k => k + 1); window.scrollTo(0, 0) }
+  const openPro = () => go('pro')
   const restore = (b: Backup) => {
     const c = ref.current
     // Место недели из копии берём, только если своего ещё нет.
@@ -210,16 +211,16 @@ export function App() {
           ? <Victory result={result} state={state} onMark={id => { update({ done: markDone(id) }); setResult(r => ({ ...r, done: [...r.done, id], pending: null })) }} onHome={() => setScreen('today')} />
           : <>
             {screen === 'zones'
-              ? <Zones state={state} onRestart={() => start(5, 'routine')} onZone={zone => { setFocus(zone); go('today') }} onPro={openPro} />
+              ? <Zones state={state} onRestart={() => start(5, 'routine')} onZone={zone => { setFocus(zone); go('today') }} />
               : screen === 'profile'
                 ? <Profile state={state} update={update} onRestore={restore} sync={sync} onPro={openPro} onSession={addSession} />
                 : screen === 'pro'
-                  ? <Pro state={state} update={update} onBack={() => go(proFrom)} onSession={addSession} onLogin={() => go('profile')} />
-                  : <Today state={state} update={update} onStart={start} onZone={setFocus} onPro={openPro}
+                  ? <Pro key={proKey} state={state} update={update} onSession={addSession} onProfile={() => go('profile')} />
+                  : <Today state={state} update={update} onStart={start} onZone={setFocus}
                     family={state.kid && <KidCard device={state.kid} guiltFree={state.guiltFree} onSession={addSession} onGone={dropKid} />} />}
             <nav aria-label="Разделы">
               {NAV.map(([id, name]) => <button key={id} aria-current={screen === id ? 'page' : undefined}
-                onClick={() => go(id)}><NavIcon name={id === 'zones' ? 'zones' : id === 'profile' ? 'profile' : 'today'} />{name}</button>)}
+                onClick={() => go(id)}><NavIcon name={id === 'victory' ? 'today' : id} />{name}</button>)}
             </nav>
           </>}
     </>

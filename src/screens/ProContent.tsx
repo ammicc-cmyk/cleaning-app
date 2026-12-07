@@ -62,6 +62,9 @@ function loadProg(): ProgState {
   try { const p = JSON.parse(localStorage.getItem(PROG) ?? '{}') as ProgState; return p && typeof p === 'object' ? p : {} } catch { return {} }
 }
 
+/** Сколько дней программы уже сделано на этом устройстве. */
+export const programDone = (id: string) => loadProg()[id]?.done.length ?? 0
+
 /** Программа: по шагу в день. Пропуски ничего не сбрасывают; при желании можно сделать следующий шаг сразу. */
 export function ProgramView({ program, home, onBack }: { program: Program; home: HomeId | null; onBack: () => void }) {
   const [prog, setProg] = useState(loadProg)
@@ -115,7 +118,7 @@ export function PlanRun({ plan, home, onFinish, onCancel }: { plan: Plan; home: 
   const finish = () => onFinish(Math.min(900, sec))
   const step = plan.steps[i]!
   return (
-    <main className="center">
+    <main className="center with-nav">
       <p className="muted">{plan.title} · шаг {i + 1} из {plan.steps.length}</p>
       <p className="clock">{String(Math.floor(sec / 60)).padStart(2, '0')}:{String(sec % 60).padStart(2, '0')}</p>
       <p className="muted">План примерно на {total} мин</p>
