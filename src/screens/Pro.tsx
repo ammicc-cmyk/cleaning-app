@@ -83,7 +83,7 @@ export function Pro({ state, update, onSession, onFamily, onLogin }: Props) {
     <main className="with-nav">
       <h1>Pro</h1>
       <p className="muted">Всё, что работает сейчас, остаётся бесплатным. Pro добавляет разбор по фото, готовые планы, программы и семейный режим.</p>
-      {FEATURES.map(([name, about], n) => <section key={name} className={n === 0 ? 'card stack pro-main' : 'card stack'}>
+      {FEATURES.map(([name, about]) => <section key={name} className="card stack">
         <p className="pro-head"><b>{name}</b></p>
         <p className="muted">{about}</p>
       </section>)}
