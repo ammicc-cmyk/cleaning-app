@@ -27,7 +27,7 @@ export const confirmReset = async (token: string, password: string) => (await ca
 export const me = (session: string) => call<{ proUntil: number }>('GET', '/v1/me', session)
 export const payCreate = (session: string, plan: string) => call<{ url: string }>('POST', '/v1/pay/create', session, { plan })
 export interface PhotoTask { text: string; min: number; zone?: 'kitchen' | 'hall' | 'living' | 'bedroom' | 'desk' | 'bath' }
-export const photoTidy = (session: string, image: string) => call<{ tasks: PhotoTask[]; note: string; left: number; pro: boolean }>('POST', '/v1/photo', session, { image }, 40_000)
+export const photoTidy = (session: string, image: string) => call<{ tasks: PhotoTask[]; note: string; whole?: number; left: number; pro: boolean }>('POST', '/v1/photo', session, { image }, 40_000)
 export const getPro = (session: string) => call<{ proUntil: number; content: unknown }>('GET', '/v1/pro', session)
 export const getProgress = (session: string) => call<{ data: unknown }>('GET', '/v1/progress', session)
 export const putProgress = (session: string, data: unknown) => call<object>('PUT', '/v1/progress', session, { data })

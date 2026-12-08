@@ -28,8 +28,9 @@ async function shrink(file: File): Promise<string> {
 }
 
 const ERR: Record<string, string> = {
-  photo_trial: 'Бесплатный разбор уже был. В Pro — до 10 разборов в день.',
+  photo_trial: 'Бесплатный разбор уже был. В Pro — до 6 разборов в день.',
   photo_day: 'На сегодня разборы закончились. Завтра можно снова.',
+  photo_month: 'В этом месяце разборы закончились. Новые появятся 1-го числа.',
   photo_off: 'Разбор по фото скоро заработает.',
   image: 'Это фото не подошло. Попробуйте другое.',
 }
@@ -40,7 +41,7 @@ export function PhotoTidy({ session, home, onRun, onLogin }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const [res, setRes] = useState<{ tasks: PhotoTask[]; note: string; left: number; pro: boolean } | null>(null)
+  const [res, setRes] = useState<{ tasks: PhotoTask[]; note: string; whole?: number; left: number; pro: boolean } | null>(null)
 
   const pick = async (file: File | undefined) => {
     if (!file || !session) return
@@ -75,6 +76,7 @@ export function PhotoTidy({ session, home, onRun, onLogin }: Props) {
             <span>{t.text}</span> <small className="muted">· {t.min} мин</small>
           </li>)}
         </ol>
+        {res.whole && res.whole > total && <small className="muted">На всё это место уйдёт примерно {res.whole} мин. Здесь первые {total} — к остальному можно вернуться в другой раз.</small>}
         <button className="primary" onClick={() => onRun({ id: 'photo', title: 'Разбор по фото', about: res.note, steps: res.tasks.map(t => ({ text: t.text, min: t.min, zone: t.zone ?? 'any' })) })}>
           Начать с таймером · {total} мин
         </button>
@@ -86,7 +88,7 @@ export function PhotoTidy({ session, home, onRun, onLogin }: Props) {
       <button className={res?.tasks.length ? '' : 'primary'} disabled={busy} onClick={() => input.current?.click()}>
         {res ? 'Другое фото' : 'Сфотографировать или выбрать фото'}
       </button>
-      {res && <small className="muted">{res.pro ? `Сегодня осталось разборов: ${res.left}` : res.left > 0 ? 'Бесплатный разбор не потрачен: попробуйте другое фото.' : 'Это был бесплатный разбор. В Pro — до 10 в день.'}</small>}
+      {res && <small className="muted">{res.pro ? `Осталось разборов сегодня: ${res.left}` : res.left > 0 ? 'Бесплатный разбор не потрачен: попробуйте другое фото.' : 'Это был бесплатный разбор. В Pro — до 6 в день.'}</small>}
       <small className="muted">Фото уменьшается на телефоне, сведения о месте съёмки из него удаляются. Оно уходит на наш сервер в России и в нейросеть Yandex AI Studio только для разбора и нигде не сохраняется.</small>
     </section>
   )
