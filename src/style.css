@@ -144,3 +144,6 @@ input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .room-wall { fill:var(--soft); }
 .room-floor { fill:color-mix(in srgb, var(--apricot) 25%, var(--card)); }
 .center .room { max-width:360px; margin:0 auto; }
+.photo-tasks { margin:0; padding-left:22px; gap:10px; }
+.photo-tasks li { line-height:1.4; }
+.photo-tasks .tags { display:block; margin-bottom:2px; }

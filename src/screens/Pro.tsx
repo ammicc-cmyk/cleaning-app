@@ -4,6 +4,7 @@ import { LegalFooter } from './LegalFooter'
 import { Fold } from './Fold'
 import { PlanRun, ProgramView, programDone, useProContent, type Plan, type Program } from './ProContent'
 import type { AppState } from '../storage/store'
+import { PhotoTidy } from './PhotoTidy'
 
 // Здесь только описание и цены. Само платное содержание приходит с сервера: репозиторий и сборка публичны.
 export const PLANS = [
@@ -12,6 +13,7 @@ export const PLANS = [
 ] as const
 
 const FEATURES = [
+  ['Разбор по фото', 'Сфотографируйте угол, где не знаете, с чего начать. Приложение предложит 3–5 маленьких дел на 15 минут и проведёт по ним с таймером. Один разбор можно попробовать бесплатно.'],
   ['Планы на случай', 'Готовый короткий план под ситуацию: «Гости через час», «После тяжёлой недели», «Перед отпуском», «Перед праздником», «Переезд на носу». Дела по порядку, с таймером, как в обычной уборке.'],
   ['Программы', 'Спокойные курсы на 7–14 дней: по одному небольшому шагу в день. Например, «Кухня без завалов» или «Вечер без бардака». Пропуск дня не сбрасывает прогресс.'],
   ['Семья', 'Общий план на день для всех дома, до 6 человек. Приложение делит дела по силам: детям — меньше и проще. Телефон ребёнка подключается по ссылке, без почты и пароля.'],
@@ -40,6 +42,9 @@ export function Pro({ state, update, onSession, onFamily, onLogin }: Props) {
       <h1>Pro</h1>
       <p className="pro-on">Pro открыт до {new Date(state.proUntil * 1000).toLocaleDateString('ru-RU')}</p>
       {!content && <p role="status">{error || 'Загружаем материалы…'}</p>}
+      <Fold {...fold('photo')} title="Разбор по фото">
+        <PhotoTidy session={state.session} home={state.home} onRun={p => open(() => setPlan(p))} onLogin={onLogin} />
+      </Fold>
       {content && <>
         <Fold {...fold('plans')} title="Планы на случай" hint={content.plans.length}>
         <p className="muted">Когда нужно быстро. Выберите ситуацию — приложение проведёт по шагам с таймером.</p>
@@ -77,11 +82,13 @@ export function Pro({ state, update, onSession, onFamily, onLogin }: Props) {
   return (
     <main className="with-nav">
       <h1>Pro</h1>
-      <p className="muted">Всё, что работает сейчас, остаётся бесплатным. Pro добавляет готовые планы, программы и семейный режим.</p>
+      <p className="muted">Всё, что работает сейчас, остаётся бесплатным. Pro добавляет разбор по фото, готовые планы, программы и семейный режим.</p>
       {FEATURES.map(([name, about], n) => <section key={name} className={n === 0 ? 'card stack pro-main' : 'card stack'}>
         <p className="pro-head"><b>{name}</b></p>
         <p className="muted">{about}</p>
       </section>)}
+      <h2>Попробовать разбор по фото</h2>
+      <PhotoTidy session={state.session} home={state.home} onRun={p => open(() => setPlan(p))} onLogin={onLogin} />
       <h2>Стоимость</h2>
       <Tariffs session={state.session} onLogin={onLogin} />
       <LegalFooter />

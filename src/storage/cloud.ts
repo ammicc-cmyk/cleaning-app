@@ -4,11 +4,11 @@ export const cloudEnabled = !!API
 
 export class CloudError extends Error { constructor(readonly status: number, readonly code = '') { super(`cloud ${status} ${code}`) } }
 
-async function call<T>(method: string, path: string, session?: string | null, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, session?: string | null, body?: unknown, timeout = 15_000): Promise<T> {
   let r: Response
   try {
     r = await fetch(API + path, {
-      method, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15_000),
+      method, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeout),
       headers: { ...(session && { Authorization: `Bearer ${session}` }), ...(body !== undefined && { 'Content-Type': 'application/json' }) },
     })
   } catch { throw new CloudError(0, 'network') }
@@ -26,6 +26,8 @@ export const requestReset = (email: string) => call<object>('POST', '/v1/reset',
 export const confirmReset = async (token: string, password: string) => (await call<Token>('POST', '/v1/reset/confirm', null, { token, password })).token
 export const me = (session: string) => call<{ proUntil: number }>('GET', '/v1/me', session)
 export const payCreate = (session: string, plan: string) => call<{ url: string }>('POST', '/v1/pay/create', session, { plan })
+export interface PhotoTask { text: string; min: number; zone?: 'kitchen' | 'hall' | 'living' | 'bedroom' | 'desk' | 'bath' }
+export const photoTidy = (session: string, image: string) => call<{ tasks: PhotoTask[]; note: string; left: number; pro: boolean }>('POST', '/v1/photo', session, { image }, 40_000)
 export const getPro = (session: string) => call<{ proUntil: number; content: unknown }>('GET', '/v1/pro', session)
 export const getProgress = (session: string) => call<{ data: unknown }>('GET', '/v1/progress', session)
 export const putProgress = (session: string, data: unknown) => call<object>('PUT', '/v1/progress', session, { data })
